@@ -98,7 +98,7 @@ manual = {
 }
 
 review_file = ROOT / "data" / "review.csv"
-final_file = ROOT / "data" / "final_words.csv"
+final_file = ROOT / "data" / "words.csv"
 
 # utf-8-sig lets Excel show the Japanese text correctly
 with open(review_file, 'w', encoding="utf-8", newline="") as revfile,      open(final_file, 'w', encoding="utf-8-sig", newline="") as finfile:
@@ -118,7 +118,7 @@ with open(review_file, 'w', encoding="utf-8", newline="") as revfile,      open(
         milestone = (kept // 100) + 1
         
         if search in manual:
-            final.writerow([rank, search, form, "", "", manual[search], milestone])
+            final.writerow([ rank, search, form, f"manual-{search}", "", manual[search], milestone])
             kept += 1
             continue
 
