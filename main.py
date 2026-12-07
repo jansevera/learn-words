@@ -37,11 +37,6 @@ def write_conn():
 with closing(write_conn()) as conn:
     conn.execute(CREATE_PROGRESS)
 
-INSERT_VALUE = """
-INSERT OR IGNORE INTO progress (word_id, box, due, last_answered)
-    VALUES (?, ?, ?, ?)
-"""
-
 
         
 @app.get("/")
@@ -83,18 +78,13 @@ def post_answer(body:Answer):
         with conn:
             #"correct": True
             row = conn.execute("SELECT box FROM progress WHERE word_id = ?", (body.word_id,)).fetchone()
-            box_num = 0
+            box_num = 0 if row is None else row["box"]
             new_box = box_num
             due = today
 
             if body.correct:
-                if row is None:
-                    tomorrow = (date.today() + timedelta(days=1)).isoformat()
-                    new_box = 1
-                    due = tomorrow
-                else:
-                    new_box = min(box_num + 1, 5)
-                    due = (date.today() + timedelta(BOX_WAITING_TIME[new_box])).isoformat()
+                new_box = min(box_num + 1, 5)
+                due = (date.today() + timedelta(BOX_WAITING_TIME[new_box])).isoformat()
             else:
                 new_box = 0
                 due = today

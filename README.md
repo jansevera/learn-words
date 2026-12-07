@@ -12,6 +12,10 @@ https://jiten.moe/frequency-dictionaries
 https://github.com/scriptin/jmdict-simplified
 
 
+INSERT_VALUE = """
+INSERT OR IGNORE INTO progress (word_id, box, due, last_answered)
+    VALUES (?, ?, ?, ?)
+"""
 with closing(write_conn()) as conn:
     with conn:
         #conn.execute(INSERT_VALUE, ('1469800', 1, '2027-01-01', '1990-01-01'))
