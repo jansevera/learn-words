@@ -10,3 +10,13 @@ pip freeze | Out-File -Encoding utf8 requirements.txt
 # Credits:
 https://jiten.moe/frequency-dictionaries
 https://github.com/scriptin/jmdict-simplified
+
+
+with closing(write_conn()) as conn:
+    with conn:
+        #conn.execute(INSERT_VALUE, ('1469800', 1, '2027-01-01', '1990-01-01'))
+        #conn.execute(INSERT_VALUE, ('2028920', 1, '2027-01-01', '1990-01-01'))
+        #conn.execute(INSERT_VALUE, ('2028990', 1, '2027-01-01', '1990-01-01'))
+        #conn.execute("DELETE FROM progress WHERE word_id = '1469800';")
+        #conn.execute("DELETE FROM progress WHERE word_id = '2028920';")
+        #conn.execute("DELETE FROM progress WHERE word_id = '2028990';")
