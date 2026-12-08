@@ -7,6 +7,15 @@ pip install "fastapi[standard]"
 
 pip freeze | Out-File -Encoding utf8 requirements.txt
 
+uv run fastapi dev
+
+npm create vue@latest frontend 
+cd frontend
+npm install
+npm run dev
+npm install bootstrap
+
+
 # Credits:
 https://jiten.moe/frequency-dictionaries
 https://github.com/scriptin/jmdict-simplified

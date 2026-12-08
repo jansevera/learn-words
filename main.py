@@ -4,6 +4,7 @@ from pathlib import Path
 from contextlib import closing
 from datetime import date, timedelta
 from pydantic import BaseModel
+from fastapi.middleware.cors import CORSMiddleware
 
 ROOT = Path(__file__).resolve().parent
 DB_PATH = ROOT / "data" / "words.db"
@@ -23,6 +24,20 @@ class Answer(BaseModel):
     correct: bool
 
 app = FastAPI()
+
+origins = [
+    "http://localhost",
+    "http://localhost:8080",
+    "http://localhost:5173",
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 def get_conn():
     conn = sqlite3.connect(f"{DB_PATH.as_uri()}?mode=ro", uri=True)
@@ -92,15 +107,20 @@ def post_answer(body:Answer):
             conn.execute("INSERT INTO progress VALUES (?, ?, ?, ?) ON CONFLICT(word_id) DO UPDATE SET box=excluded.box, due=excluded.due, last_answered=excluded.last_answered", (body.word_id, new_box, due, today))
 
 @app.get("/next")
-def get_next():
+def get_next(exclude: str = ""):
     # returns first, any word whose due is today or earlier
+    today = date.today().isoformat()
     with closing(get_conn()) as conn:
-        due = conn.execute("SELECT * FROM progress INNER JOIN words ON progress.word_id = words.id WHERE due <= ? ORDER BY due LIMIT 1", (date.today().isoformat(),))
+        due = conn.execute("SELECT * FROM progress INNER JOIN words ON progress.word_id = words.id WHERE due <= ? AND words.id != ? ORDER BY due LIMIT 1", (today, exclude))
         row = due.fetchone()
 
         if not row:
             new_word = conn.execute("SELECT words.* FROM words LEFT JOIN progress ON words.id = progress.word_id WHERE progress.word_id IS NULL ORDER BY rank LIMIT 1")
             row = new_word.fetchone()
+        
+        if not row and exclude:
+            row = conn.execute("SELECT * FROM words WHERE id = ?", (exclude,)).fetchone()
+
         if not row:
             raise HTTPException(status_code=404, detail="nothing to study")
         else:
