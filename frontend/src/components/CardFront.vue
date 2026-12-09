@@ -25,10 +25,9 @@ function showMeaning() {
     </div>
     <div class="card-body text-center">
         <h1>
-            <span v-if="word.kanji">{{ word["kanji"] }}</span>
-            <span v-else>{{ word["word"] }}</span>
+            {{ word["word"] }}
         </h1>
-        <h2 v-if="word.kanji">{{ word.reading }}</h2>
+        <h2 v-if="word.word != word.reading">{{ word.reading }}</h2>
 
         <h3>Do you know the meaning?</h3>
         <div class="hint">

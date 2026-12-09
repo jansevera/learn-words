@@ -22,6 +22,11 @@ defineProps({
             {{ word.meanings }}
         </div>
     </div>
+    <div class="card-footer">
+        <div>
+            Click on card to hide meaning
+        </div>
+    </div>
 
 </template>
 <style scoped></style>
