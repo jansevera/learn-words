@@ -1,0 +1,50 @@
+/* color palette from <https://github.com/vuejs/theme> */
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Noto+Sans:ital,wght@0,100..900;1,100..900&display=swap');
+
+:root {
+  --bg: #12161B;
+  --surface: #1B2129;
+  --track: #222A33;
+  --border: #2A323D;
+  --text: #E9EEF3;
+  --text2: #C9D2DB;
+  --muted: #9AA6B2;
+  --mint: #3DF5C8;
+  --text-on-mint: #0B1F1A;
+  --again: #FFB357;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {}
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  font-weight: normal;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  color: var(--text);
+  background: var(--bg);
+  transition:
+    color 0.5s,
+    background-color 0.5s;
+  line-height: 1.6;
+  font-family:
+    "Noto Sans",
+    'Fira Sans',
+    'Droid Sans',
+    'Helvetica Neue',
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  font-size: 15px;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

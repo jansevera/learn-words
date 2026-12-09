@@ -1,0 +1,223 @@
+@use './base';
+
+:root {
+    --bs-body-bg: var(--surface);
+    --bs-body-color: var(--text);
+    --bs-primary: var(--mint) !important;
+    --bs-secondary: var(--again);
+}
+
+.app-container {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    width: 100%;
+    max-width: 480px;
+    min-height: 100vh; // fallback for older browsers
+    min-height: 100dvh; // visible height on mobile, follows the browser toolbar
+    margin: 0 auto;
+    // keep content clear of notches / home indicator
+    padding:
+        max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+
+    .headline {
+        font-weight: 600;
+        font-size: 15px;
+        font-family: Inter, sans-serif;
+        padding-left: 10px;
+    }
+
+    .milestone {
+        color: var(--muted);
+        font-size: 13px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        text-align: center;
+        max-width: 120px;
+    }
+
+    .milestone-data {
+        width: 100%;
+        margin-top: 18px;
+
+        .words-learned {
+            color: var(--muted);
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+        }
+    }
+}
+
+.bar-track {
+    background-color: #222A33;
+    height: 8px;
+    width: 100%;
+    border-radius: 4px;
+
+    .bar {
+        background-color: #3DF5C8;
+        border-radius: 4px;
+        height: 8px;
+    }
+}
+
+.word {
+    font-size: 56px;
+    font-weight: 500;
+    line-height: 1.1;
+}
+
+.front .word {
+    font-size: 76px;
+}
+
+.reading {
+    font-size: 22px;
+    color: var(--muted);
+}
+
+.meaning {
+    font-family: Inter, sans-serif;
+    font-weight: 600;
+    font-size: 24px;
+    line-height: 1.5;
+}
+
+.card {
+    flex: 1; // the flashcard takes all leftover height
+    border-radius: 24px;
+    perspective: 1000px;
+    font-size: 15px;
+    font-family: Inter, sans-serif;
+    border: 0;
+    cursor: pointer;
+
+    .card-header {
+        display: flex;
+        justify-content: space-between;
+        color: var(--muted);
+        border: 0;
+
+    }
+
+    .card-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .front {
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .back {
+        border: 1px solid var(--mint);
+        border-radius: 24px;
+        flex: 1;
+    }
+
+    .box-seen {
+        color: var(--again);
+    }
+
+    .card-footer {
+        border: 0;
+        text-align: center;
+        color: var(--muted);
+    }
+
+    .meaning-headline {
+        font-size: 16px;
+        color: var(--text2);
+    }
+}
+
+.flip-enter-active,
+.flip-leave-active {
+    transition: transform .18s ease, opacity .18s;
+}
+
+.flip-enter-from,
+.flip-leave-to {
+    transform: rotateY(90deg);
+    opacity: 0;
+
+}
+
+.hint {
+    flex: 0 0 auto; // only as tall as its content
+    color: var(--text2);
+    border: 1px solid var(--border);
+    cursor: default;
+
+    label {
+        color: var(--mint);
+        font-size: 15px;
+        width: 100%;
+        cursor: pointer;
+        margin: -15px;
+        padding: 15px;
+    }
+
+    .hint-body {
+        display: grid;
+        grid-template-rows: 0fr;
+        opacity: 0;
+        padding-top: 0;
+        transition: grid-template-rows .3s ease, opacity .3s ease, padding-top .3s ease;
+
+        >div {
+            overflow: hidden; // lets the row shrink to 0
+        }
+
+        &.open {
+            grid-template-rows: 1fr;
+            opacity: 1;
+            padding-top: 18px;
+        }
+    }
+
+
+}
+
+.answers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.btn-primary {
+    background: var(--mint);
+    color: var(--text-on-mint);
+}
+
+.btn {
+    min-height: 56px;
+    border-radius: 16px;
+    font-weight: 600;
+    border: 0;
+}
+
+.btn-again {
+    border: 2px solid var(--again);
+    color: var(--again);
+    background: none;
+}
+
+.bar {
+    transition: width .4s ease;
+}

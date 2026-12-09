@@ -57,57 +57,52 @@ const barWidth = computed(() => {
   const ratio = progress.value.learned / progress.value.total
   return Math.min(Math.max(ratio, 0), 1) * 100 + '%'
 })
+
+const milestoneWords = computed(() => {
+  const milestone = word_data.value.milestone
+  const resultBottom = milestone * 100 - 99
+  const resultTop = milestone * 100
+  const result = resultBottom + '-' + resultTop
+  return result
+})
 </script>
 
 <template>
-  <header>
-  </header>
+  <div class="app-container">
+    <header>
+      <div><img src="/icons/icon.svg" width="30" height="30" alt="1000 words icon">
+        <span class="headline">1000 words</span>
+      </div>
+      <div v-if="word_data" :title="'Milestone ' + word_data.milestone" class="milestone">Milestone {{
+        word_data.milestone
+        }}</div>
 
-  <FlashCard v-if="word_data" :word="word_data"></FlashCard>
-  <button @click="submitAnswer(true)">Knew it</button>
-  <button @click="submitAnswer(false)">Again</button>
+      <div class="milestone-data">
+        <div class="bar-track">
+          <div class="bar" :style="{ width: barWidth }">&nbsp;</div>
+        </div>
+        <div v-if="progress && word_data" class="words-learned">
+          <p>{{ progress.learned }} of {{ progress.total }} words learned in milestone {{ word_data.milestone }}</p>
+          <p>words {{ milestoneWords }}</p>
+        </div>
+      </div>
+    </header>
 
-  <div class="bar-track">
-    <div class="bar" :style="{ width: barWidth }">&nbsp;</div>
+    <FlashCard v-if="word_data" :word="word_data"></FlashCard>
+    <div class="answers">
+      <button @click="submitAnswer(true)" class="btn btn-primary">Knew it</button>
+      <button @click="submitAnswer(false)" class="btn again btn-again">Again</button>
+    </div>
+
+
+    <p v-if="serverResponse">{{ serverResponse }}</p>
   </div>
-  <p v-if="progress && word_data">
-    {{ progress.learned }} of {{ progress.total }} words learned in milestone {{ word_data.milestone }}
-  </p>
-
-  <p v-if="serverResponse">{{ serverResponse }}</p>
-  <main>
-  </main>
 </template>
 
-<style scoped>
-.bar-track {
-  background-color: #222A33;
-  height: 6px;
-  width: 100%;
-  border-radius: 3px;
-}
-
-.bar {
-  background-color: #3DF5C8;
-  border-radius: 3px;
-  height: 6px;
-}
-
+<style lang="scss" scoped>
 @media (min-width: 1024px) {
-  header {
-    display: flex;
-    place-items: center;
-    padding-right: calc(var(--section-gap) / 2);
-  }
-
   .logo {
     margin: 0 2rem 0 0;
-  }
-
-  header .wrapper {
-    display: flex;
-    place-items: flex-start;
-    flex-wrap: wrap;
   }
 }
 </style>

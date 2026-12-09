@@ -8,7 +8,7 @@ const props = defineProps({
     },
 })
 const emit = defineEmits(['reveal'])
-const hintToggle = ref(false)
+
 
 function showMeaning() {
     emit('reveal')
@@ -16,30 +16,26 @@ function showMeaning() {
 
 </script>
 <template>
-    <div class="card-header">
-        <div :title="'Milestone ' + word.milestone" class="milestone">{{ word.milestone }}</div>
-        <div :title="'Word ID ' + word.id" class="wordid" hidden>{{ word.id }}</div>
-        <div>
-            <IconLeftRight />
-        </div>
-    </div>
-    <div class="card-body text-center">
-        <h1>
-            {{ word["word"] }}
-        </h1>
-        <h2 v-if="word.word != word.reading">{{ word.reading }}</h2>
+    <div class="front">
+        <div class="card-header">
 
-        <h3>Do you know the meaning?</h3>
-        <div class="hint">
-            <label for="hintToggle" @click.stop>
-                <input v-model="hintToggle" type="checkbox" id="hintToggle">Show hint?
-            </label>
-            <div class="hint-body" v-if="hintToggle">This is hint</div>
+            <div :title="'Word ID ' + word.id" class="wordid">#{{ word.rank }}</div>
+            <div class="box-seen">
+                Box {{ word.box }} | seen {{ }}
+            </div>
         </div>
-    </div>
-    <div class="card-footer">
-        <div>
-            Click on card to show meaning
+        <div class="card-body text-center">
+            <h1 lang="ja" class="word">
+                {{ word["word"] }}
+            </h1>
+            <h2 v-if="word.word != word.reading" lang="ja" class="reading">{{ word.reading }}</h2>
+
+        </div>
+        <div class="card-footer">
+            <div class="meaning-headline">Do you know the meaning?</div>
+            <div>
+                Tap the card to flip
+            </div>
         </div>
     </div>
 </template>

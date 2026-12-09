@@ -14,6 +14,7 @@ cd frontend
 npm install
 npm run dev
 npm install bootstrap
+npm install -D vite-plugin-pwa
 
 
 # Credits:

@@ -29,7 +29,8 @@ origins = [
     "http://localhost",
     "http://localhost:8080",
     "http://localhost:5173",
-    "http://192.168.1.3:5173"
+    "http://192.168.1.3:5173",
+    "http://192.168.1.3:4173"
 ]
 
 app.add_middleware(
