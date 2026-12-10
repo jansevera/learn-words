@@ -21,7 +21,7 @@ function showMeaning() {
 
             <div :title="'Word ID ' + word.id" class="wordid">#{{ word.rank }}</div>
             <div class="box-seen">
-                Box {{ word.box }} | seen {{ }}
+                Box {{ word.box ?? 0 }} | seen {{ word.seen ?? 0 }}
             </div>
         </div>
         <div class="card-body text-center">

@@ -24,23 +24,6 @@ const loadNext = async (excludeId) => {
 
 onMounted(loadNext)
 
-const submitAnswer = async (knewIt) => {
-  try {
-    const response = await fetch(`${API}/answer/`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        word_id: word_data.value.id,
-        correct: knewIt,
-      }),
-    })
-    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`)
-    await loadNext(word_data.value.id)
-  } catch (error) {
-    console.error('Error sending data:', error)
-    serverResponse.value = 'Error submitting data'
-  }
-}
 
 const loadProgress = async (milestone) => {
   try {
@@ -75,7 +58,7 @@ const milestoneWords = computed(() => {
       </div>
       <div v-if="word_data" :title="'Milestone ' + word_data.milestone" class="milestone">Milestone {{
         word_data.milestone
-        }}</div>
+      }}</div>
 
       <div class="milestone-data">
         <div class="bar-track">
@@ -88,14 +71,11 @@ const milestoneWords = computed(() => {
       </div>
     </header>
 
-    <FlashCard v-if="word_data" :word="word_data"></FlashCard>
-    <div class="answers">
-      <button @click="submitAnswer(true)" class="btn btn-primary">Knew it</button>
-      <button @click="submitAnswer(false)" class="btn again btn-again">Again</button>
-    </div>
+    <FlashCard v-if="word_data" :word="word_data" @answered="loadNext"></FlashCard>
 
 
-    <p v-if="serverResponse">{{ serverResponse }}</p>
+
+
   </div>
 </template>
 

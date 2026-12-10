@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS progress (
     word_id TEXT PRIMARY KEY NOT NULL,
     box INTEGER,
     due TEXT,
-    last_answered TEXT
+    last_answered TEXT,
+    seen INTEGER NOT NULL DEFAULT 0
 )
 """
 
@@ -53,7 +54,11 @@ def write_conn():
 
 with closing(write_conn()) as conn:
     conn.execute(CREATE_PROGRESS)
-
+    cols = [r["name"] for r in conn.execute("PRAGMA table_info(progress)")]
+    if "seen" not in cols:
+        conn.execute("ALTER TABLE progress ADD COLUMN seen INTEGER NOT NULL DEFAULT 0")
+        conn.execute("UPDATE progress SET seen = 1")
+        conn.commit()
 
         
 @app.get("/")
@@ -106,7 +111,7 @@ def post_answer(body:Answer):
                 new_box = 0
                 due = today
                     
-            conn.execute("INSERT INTO progress VALUES (?, ?, ?, ?) ON CONFLICT(word_id) DO UPDATE SET box=excluded.box, due=excluded.due, last_answered=excluded.last_answered", (body.word_id, new_box, due, today))
+            conn.execute("INSERT INTO progress (word_id, box, due, last_answered, seen) VALUES (?, ?, ?, ?, 1) ON CONFLICT(word_id) DO UPDATE SET box=excluded.box, due=excluded.due, last_answered=excluded.last_answered, seen = progress.seen + 1",  (body.word_id, new_box, due, today))
 
 @app.get("/next")
 def get_next(exclude: str = ""):

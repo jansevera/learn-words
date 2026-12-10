@@ -9,6 +9,8 @@ pip freeze | Out-File -Encoding utf8 requirements.txt
 
 uv run fastapi dev
 
+
+
 npm create vue@latest frontend 
 cd frontend
 npm install
@@ -16,6 +18,9 @@ npm run dev
 npm install bootstrap
 npm install -D vite-plugin-pwa
 
+
+uv run fastapi dev main.py --host 0.0.0.0
+npm run dev -- --host 
 
 # Credits:
 https://jiten.moe/frequency-dictionaries

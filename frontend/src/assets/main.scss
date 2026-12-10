@@ -72,7 +72,7 @@ header {
 
 .word {
     font-size: 56px;
-    font-weight: 500;
+    font-weight: 600;
     line-height: 1.1;
 }
 
@@ -90,6 +90,28 @@ header {
     font-weight: 600;
     font-size: 24px;
     line-height: 1.5;
+
+    .meaning-main {
+        font-size: 28px;
+        font-weight: 600;
+    }
+
+    .meaning-rest {
+        margin-top: 4px;
+        font-size: 16px;
+        font-weight: 400;
+        color: var(--muted);
+    }
+}
+
+.rank {
+    background-color: var(--track);
+    color: var(--text2);
+    display: inline-block;
+    border-radius: 10px;
+    padding: 0 10px;
+    font-size: 0.9rem;
+    width: auto;
 }
 
 .card {
@@ -114,6 +136,8 @@ header {
         display: flex;
         flex-direction: column;
         justify-content: center;
+
+
     }
 
     .front {
@@ -128,6 +152,21 @@ header {
         border: 1px solid var(--mint);
         border-radius: 24px;
         flex: 1;
+
+        .card-body {
+            text-align: left;
+            flex: 1;
+        }
+
+        h3 {
+            text-transform: uppercase;
+            color: var(--muted);
+            font-size: 1rem;
+            border-top: 1px solid var(--border);
+            padding: 1em 0;
+            margin-top: 1em;
+            margin-bottom: 0;
+        }
     }
 
     .box-seen {
@@ -171,6 +210,9 @@ header {
         cursor: pointer;
         margin: -15px;
         padding: 15px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
     }
 
     .hint-body {
@@ -194,15 +236,24 @@ header {
 
 }
 
-.answers {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+.answers>div {
+    display: flex;
     gap: 12px;
+
+    .btn {
+        flex: auto;
+    }
 }
 
 .btn-primary {
     background: var(--mint);
     color: var(--text-on-mint);
+
+    span {
+        font-size: 0.8em;
+        display: block;
+        line-height: 0.8em;
+    }
 }
 
 .btn {
@@ -216,6 +267,12 @@ header {
     border: 2px solid var(--again);
     color: var(--again);
     background: none;
+
+    .muted {
+        font-size: 0.8em;
+        display: block;
+        line-height: 0.8em;
+    }
 }
 
 .bar {
