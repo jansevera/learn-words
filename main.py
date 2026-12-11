@@ -5,6 +5,9 @@ from contextlib import closing
 from datetime import date, timedelta
 from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
+import ask_qwen
+import json
+import openai
 
 ROOT = Path(__file__).resolve().parent
 DB_PATH = ROOT / "data" / "words.db"
@@ -16,6 +19,14 @@ CREATE TABLE IF NOT EXISTS progress (
     last_answered TEXT,
     seen INTEGER NOT NULL DEFAULT 0
 )
+"""
+
+CREATE_EXPLANATION = """
+CREATE TABLE IF NOT EXISTS explanations (
+    word_id TEXT PRIMARY KEY NOT NULL,
+    json TEXT,
+    created TEXT
+    )    
 """
 
 BOX_WAITING_TIME = [0, 1, 3, 7, 14, 30]
@@ -54,6 +65,7 @@ def write_conn():
 
 with closing(write_conn()) as conn:
     conn.execute(CREATE_PROGRESS)
+    conn.execute(CREATE_EXPLANATION)    
     cols = [r["name"] for r in conn.execute("PRAGMA table_info(progress)")]
     if "seen" not in cols:
         conn.execute("ALTER TABLE progress ADD COLUMN seen INTEGER NOT NULL DEFAULT 0")
@@ -132,4 +144,45 @@ def get_next(exclude: str = ""):
             raise HTTPException(status_code=404, detail="nothing to study")
         else:
             return dict(row)
+
+
+def _get_word_row(word_id: str):
+    with closing(get_conn()) as conn:
+        row = conn.execute("SELECT * FROM words WHERE id = ?", (word_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Word not found")
+    return dict(row)
+
+@app.get("/explain/{word_id}")
+def get_explain(word_id: str):
+    _get_word_row(word_id)
+    with closing(get_conn()) as conn:
+        cached = conn.execute("SELECT json FROM explanations WHERE word_id = ? LIMIT 1", (word_id,)).fetchone()
+        if cached is not None:
+            return json.loads(cached["json"])
+        return get_explain_new(word_id)
+
+
+@app.get("/explain/{word_id}/new")
+def get_explain_new(word_id: str):
+    row = _get_word_row(word_id)
+    try:
+        result = ask_qwen.explain(row["word"], row["reading"], row["meanings"])
+        payload={
+            "word": result["word"].model_dump(),
+            "timing": result["timing"],
+            "usage": result["usage"].model_dump() if result["usage"] else None,
+        }
+    except openai.APIConnectionError:
+        # Unsloth Studio isn't running (or the request timed out)
+        raise HTTPException(503, "Qwen is offline")
+    except RuntimeError:
+        raise HTTPException(502, "Qwen gave no usable answer")
+
+    today = date.today().isoformat()
         
+    with closing(write_conn()) as conn2:
+        conn2.execute("INSERT INTO explanations (word_id, json, created) VALUES (?, ?, ?) ON CONFLICT(word_id) DO UPDATE SET json=excluded.json, created=excluded.created", (word_id, json.dumps(payload, ensure_ascii=False), today))
+        conn2.commit()
+    
+    return payload

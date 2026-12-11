@@ -32,7 +32,7 @@ const meanings = computed(() =>
                 <div v-if="meanings.length" class="meaning-main">{{ meanings[0] }}</div>
                 <div v-if="meanings.length > 1" class="meaning-rest">{{ meanings.slice(1).join('; ') }}</div>
             </div>
-            <div>
+            <div class="bublles">
                 <div class="rank muted">rank {{ word.rank }}</div>
             </div>
         </div>

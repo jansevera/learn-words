@@ -55,13 +55,11 @@ const nextTime = computed(() => {
             <CardFront v-else :word="word" @reveal="revealed = true" />
         </Transition>
     </div>
-    <div class="card hint">
-        <div class="card-body">
-            <Transition name="" mode="out-in">
-                <QwenModal v-if="revealed" />
-                <HintBody v-else />
-            </Transition>
-        </div>
+    <div class="hint">
+        <Transition name="" mode="out-in">
+            <QwenModal v-if="revealed" :word="word" />
+            <HintBody v-else />
+        </Transition>
     </div>
     <div class="answers" @click="revealed = !revealed">
         <Transition name="flip" mode="out-in">

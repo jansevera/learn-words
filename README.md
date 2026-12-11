@@ -17,6 +17,7 @@ npm install
 npm run dev
 npm install bootstrap
 npm install -D vite-plugin-pwa
+pip install openai
 
 
 uv run fastapi dev main.py --host 0.0.0.0

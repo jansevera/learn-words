@@ -167,6 +167,10 @@ header {
             margin-top: 1em;
             margin-bottom: 0;
         }
+
+        .bublles {
+            margin-top: 18px;
+        }
     }
 
     .box-seen {
@@ -202,17 +206,20 @@ header {
     color: var(--text2);
     border: 1px solid var(--border);
     cursor: default;
+    border-radius: 24px;
 
     label {
         color: var(--mint);
         font-size: 15px;
         width: 100%;
         cursor: pointer;
-        margin: -15px;
-        padding: 15px;
+        padding: 12px;
         display: flex;
         align-items: center;
         gap: 8px;
+        min-height: 56px;
+        font-weight: 600;
+        justify-content: center;
     }
 
     .hint-body {
