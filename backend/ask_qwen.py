@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from pprint import pprint
 
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 
 client = OpenAI(

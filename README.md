@@ -5,8 +5,10 @@ py -m venv .venv
 pip install "fastapi[standard]"
 ```
 
-pip freeze | Out-File -Encoding utf8 requirements.txt
+pip freeze | Out-File -Encoding utf8 backend/requirements.txt
+pip install -r backend/requirements.txt
 
+cd backend
 uv run fastapi dev
 
 
@@ -20,8 +22,8 @@ npm install -D vite-plugin-pwa
 pip install openai
 
 
-uv run fastapi dev main.py --host 0.0.0.0
-npm run dev -- --host 
+cd backend; uv run fastapi dev main.py --host 0.0.0.0
+cd frontend; npm run dev -- --host 
 
 # Credits:
 https://jiten.moe/frequency-dictionaries
