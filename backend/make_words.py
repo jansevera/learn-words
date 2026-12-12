@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 freq_list = ROOT / "data" / "frequency_list_global.csv"
 json_name = ROOT / "data" / "jmdict-eng-3.6.2.json"
 columns = []  # Column names

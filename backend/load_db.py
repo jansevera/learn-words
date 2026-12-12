@@ -2,7 +2,7 @@ import pandas as pd
 from sqlite3 import connect
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 
 # NOT NULL is needed: SQLite allows NULL in a TEXT PRIMARY KEY otherwise
 CREATE_WORDS = """
