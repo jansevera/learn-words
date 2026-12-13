@@ -207,6 +207,7 @@ header {
     border: 1px solid var(--border);
     cursor: default;
     border-radius: 24px;
+    background: var(--surface);
 
     label {
         color: var(--mint);
@@ -231,6 +232,15 @@ header {
 
         >div {
             overflow: hidden; // lets the row shrink to 0
+
+            img {
+                margin: auto;
+                width: 100%;
+                height: auto;
+                max-height: 27vh;
+                aspect-ratio: 1 / 1;
+                object-fit: contain;
+            }
         }
 
         &.open {

@@ -10,7 +10,8 @@ const hintToggle = ref(false)
             <IconLightbulb /> Show hint?
         </label>
         <div class="hint-body" :class="{ open: hintToggle }">
-            <div>No hint yet</div>
+            <div><img src="/hint-images/1580640.png" width="400" height="400" alt=""></div>
+
         </div>
     </div>
 </template>

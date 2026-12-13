@@ -1,6 +1,7 @@
 <script setup>
 import FlashCard from './components/FlashCard.vue';
 import { ref, computed, onMounted } from 'vue'
+import ProgressModal from './components/ProgressModal.vue';
 
 const word_data = ref()
 const progress = ref()
@@ -56,10 +57,12 @@ const milestoneWords = computed(() => {
       <div><img src="/icons/icon.svg" width="30" height="30" alt="1000 words icon">
         <span class="headline">1000 words</span>
       </div>
-      <div v-if="word_data" :title="'Milestone ' + word_data.milestone" class="milestone">Milestone {{
-        word_data.milestone
-      }}</div>
-
+      <div>
+        <div v-if="word_data" :title="'Milestone ' + word_data.milestone" class="milestone">Milestone {{
+          word_data.milestone }}
+        </div>
+        <ProgressModal v-if="progress" :progress="progress" />
+      </div>
       <div class="milestone-data">
         <div class="bar-track">
           <div class="bar" :style="{ width: barWidth }">&nbsp;</div>

@@ -8,8 +8,10 @@ from fastapi.middleware.cors import CORSMiddleware
 import ask_qwen
 import json
 import openai
+import write_image_prompts as qwen
+from fastapi.responses import StreamingResponse
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = ROOT / "data" / "words.db"
 CREATE_PROGRESS = """
 CREATE TABLE IF NOT EXISTS progress (
@@ -26,6 +28,14 @@ CREATE TABLE IF NOT EXISTS explanations (
     word_id TEXT PRIMARY KEY NOT NULL,
     json TEXT,
     created TEXT
+    )    
+"""
+
+CREATE_HINTS = """
+CREATE TABLE IF NOT EXISTS hints (
+    word_id TEXT PRIMARY KEY NOT NULL,
+    imageable INTEGER,
+    prompt TEXT
     )    
 """
 
@@ -66,6 +76,7 @@ def write_conn():
 with closing(write_conn()) as conn:
     conn.execute(CREATE_PROGRESS)
     conn.execute(CREATE_EXPLANATION)    
+    conn.execute(CREATE_HINTS)
     cols = [r["name"] for r in conn.execute("PRAGMA table_info(progress)")]
     if "seen" not in cols:
         conn.execute("ALTER TABLE progress ADD COLUMN seen INTEGER NOT NULL DEFAULT 0")
@@ -186,3 +197,62 @@ def get_explain_new(word_id: str):
         conn2.commit()
     
     return payload
+
+#@app.get("/hint/{word_id}/create")
+def _create_hint_prompt(word_id: str):
+    row = _get_word_row(word_id)
+    try:
+        result = qwen.get_image_prompt(row["word"], row["reading"], row["meanings"])
+        payload={
+            "word_id": word_id,
+            "word": row["word"],
+            "prompt": result["prompt"].model_dump(),
+        }
+    except openai.APIConnectionError:
+            # Unsloth Studio isn't running (or the request timed out)
+            raise HTTPException(503, "Qwen is offline")
+    except RuntimeError:
+        raise HTTPException(502, "Qwen gave no usable answer")
+
+    with closing(write_conn()) as conn:
+        conn.execute("INSERT INTO hints (word_id, imageable, prompt) VALUES (?, ?, ?) ON CONFLICT (word_id) DO UPDATE SET imageable=excluded.imageable, prompt=excluded.prompt", (word_id, payload["prompt"]["imageable"], payload["prompt"]["image_prompt"]))
+        #conn.execute("INSERT INTO hints (word_id, imageable, prompt) VALUES (?, ?, ?) ON CONFLICT (word_id) DO NOTHING", (word_id, payload["prompt"]["imageable"], payload["prompt"]["image_prompt"]))
+        conn.commit()
+
+    return payload
+
+@app.get("/milestones/{milestone}/image-prompts")
+def create_milestone_prompts(milestone: int):
+    with closing(get_conn()) as conn:
+        rows = conn.execute("SELECT id, rank FROM words WHERE milestone=? AND id NOT IN (SELECT word_id FROM hints) ORDER BY rank", (milestone,)).fetchall()
+        #rows = conn.execute("SELECT id, rank FROM words WHERE milestone=? ORDER BY rank", (milestone,)).fetchall()
+    if not rows:
+        raise HTTPException(status_code=404, detail="Nothing to do\n")
+
+    def run():
+        for i, row in enumerate(rows, 1):
+            try:
+                payload = _create_hint_prompt(row["id"])
+                p = payload["prompt"]
+                line = f"[{i}/{len(rows)}] {payload['word']} imageable={p['imageable']} | {p['image_prompt']}"
+
+            except HTTPException as e:
+                line = f"[{i}/{len(rows)}] {row['id']} FAILED: {e.detail}"
+
+            print(line)
+            yield line + "\n"
+        yield "done\n"
+
+    return StreamingResponse(
+            run(),
+            media_type="text/plain; charset=utf-8",
+            headers={"X-Content-Type-Options": "nosniff"},  # stops Chrome holding back the first few lines
+        )
+
+@app.get("/leitner-boxes")
+def get_leitner_boxes():
+    with closing(get_conn()) as conn:
+        rows = conn.execute("SELECT box, COUNT(box) AS learned FROM progress GROUP BY box ORDER BY box").fetchall()
+        box = [r["box"] for r in rows]
+        learned = [r["learned"] for r in rows]
+        return {"box": box, "learned": learned}

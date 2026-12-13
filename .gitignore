@@ -1,4 +1,6 @@
 data/*
 __pycache__/
+style-compare/
+frontend/public/hint-images
 .vscode
 .env
