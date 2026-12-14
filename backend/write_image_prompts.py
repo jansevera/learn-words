@@ -23,6 +23,8 @@ class PictureHint(BaseModel):
 
 SYSTEM_PROMPT = (
     "You make picture hints for Japanese flashcards. "
+    "Write 2 to 3 plain sentences: the main subject and the action that shows the meaning, then the setting. No symbols, metaphors or extra objects."
+    "Would a learner who sees ONLY this picture guess the meaning?"
     "The learner sees the hint BEFORE the answer, so it must point to the meaning "
     "without giving away any words."
     "no text, letters, or speech bubbles"

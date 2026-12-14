@@ -39,13 +39,15 @@ with open(json_name, "r", encoding="utf-8") as jsonfile:
         kanji = [k["text"] for k in word["kanji"]]
         readings = [k["text"] for k in word["kana"]] 
         meanings = [sense["gloss"][0]["text"] for sense in word["sense"][:3] if sense["gloss"]]
+        partOfSpeech = word["sense"][0]["partOfSpeech"]
 
         words_dict[word_id] = {
             "kanji": kanji,
             "readings": readings,
             "meanings": meanings,    
             "usually_kana": not kanji or "uk" in word["sense"][0]["misc"],
-            "sense_count": len(word["sense"])
+            "sense_count": len(word["sense"]),
+            "part_of_speech": partOfSpeech
         }
 
         for k in kanji:
@@ -105,7 +107,7 @@ with open(review_file, 'w', encoding="utf-8", newline="") as revfile,      open(
     review = csv.writer(revfile)
     final = csv.writer(finfile)
     review.writerow(["Word", "Rank", "Status", "ID", "Kanji", "Meanings"])
-    final.writerow(["Rank", "Word", "Reading", "ID", "Kanji", "Meanings", "Milestone"])
+    final.writerow(["Rank", "Word", "Reading", "ID", "Kanji", "Meanings", "Milestone", "Part of Speech"])
 
  
     seen_ids = set() 
@@ -118,7 +120,7 @@ with open(review_file, 'w', encoding="utf-8", newline="") as revfile,      open(
         milestone = (kept // 100) + 1
         
         if search in manual:
-            final.writerow([ rank, search, form, f"manual-{search}", "", manual[search], milestone])
+            final.writerow([ rank, search, form, f"manual-{search}", "", manual[search], milestone, ""])
             kept += 1
             continue
 
@@ -134,7 +136,7 @@ with open(review_file, 'w', encoding="utf-8", newline="") as revfile,      open(
 
             if not matches:
                 review.writerow([search, rank, "NOT FOUND", "", "", ""])
-                final.writerow([rank, search, form, "", "", ""])
+                final.writerow([rank, search, form, "", "", "", "", ""])
                 continue
 
             matches.sort(key=lambda m: (m[1]["usually_kana"], m[1]["sense_count"]), reverse=True)
@@ -156,7 +158,7 @@ with open(review_file, 'w', encoding="utf-8", newline="") as revfile,      open(
         kept += 1
 
         best = words_dict[best_id]
-        final.writerow([rank, search, form, best_id, ", ".join(best["kanji"]), "; ".join(dict.fromkeys(best["meanings"])), milestone])
+        final.writerow([rank, search, form, best_id, ", ".join(best["kanji"]), "; ".join(dict.fromkeys(best["meanings"])), milestone, ", ".join(best["part_of_speech"])])
 
 print(f"Final word list written to {final_file}")
 

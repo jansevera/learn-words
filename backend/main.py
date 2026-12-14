@@ -1,15 +1,16 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 import sqlite3
 from pathlib import Path
 from contextlib import closing
 from datetime import date, timedelta
 from pydantic import BaseModel
-from fastapi.middleware.cors import CORSMiddleware
 import ask_qwen
 import json
 import openai
 import write_image_prompts as qwen
-from fastapi.responses import StreamingResponse
+from pos_filter import pos_filter_sql
 
 ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = ROOT / "data" / "words.db"
@@ -75,7 +76,7 @@ def write_conn():
 
 with closing(write_conn()) as conn:
     conn.execute(CREATE_PROGRESS)
-    conn.execute(CREATE_EXPLANATION)    
+    conn.execute(CREATE_EXPLANATION)
     conn.execute(CREATE_HINTS)
     cols = [r["name"] for r in conn.execute("PRAGMA table_info(progress)")]
     if "seen" not in cols:
@@ -198,7 +199,7 @@ def get_explain_new(word_id: str):
     
     return payload
 
-#@app.get("/hint/{word_id}/create")
+@app.get("/hint/{word_id}/create")
 def _create_hint_prompt(word_id: str):
     row = _get_word_row(word_id)
     try:
@@ -223,21 +224,52 @@ def _create_hint_prompt(word_id: str):
 
 @app.get("/milestones/{milestone}/image-prompts")
 def create_milestone_prompts(milestone: int):
+    pos_sql, pos_params = pos_filter_sql("w")
     with closing(get_conn()) as conn:
-        rows = conn.execute("SELECT id, rank FROM words WHERE milestone=? AND id NOT IN (SELECT word_id FROM hints) ORDER BY rank", (milestone,)).fetchall()
+        rows = conn.execute(
+            f"""SELECT w.id, w.rank FROM words w
+                WHERE w.milestone = ? AND w.id NOT IN (SELECT word_id FROM hints) AND {pos_sql}
+                ORDER BY w.rank""",
+            (milestone, *pos_params),
+        ).fetchall()
         #rows = conn.execute("SELECT id, rank FROM words WHERE milestone=? ORDER BY rank", (milestone,)).fetchall()
     if not rows:
         raise HTTPException(status_code=404, detail="Nothing to do\n")
 
+    return _stream_hint_prompts(rows)
+
+
+# Not under /milestones/...: "/milestones/{milestone}/image-prompts" is registered first
+# and would catch e.g. "/milestones/all/image-prompts" and fail int validation (422).
+@app.get("/image-prompts")
+def create_all_prompts():
+    pos_sql, pos_params = pos_filter_sql("w")
+    with closing(get_conn()) as conn:
+        rows = conn.execute(
+            f"""SELECT w.id, w.rank, w.milestone FROM words w
+                WHERE w.id NOT IN (SELECT word_id FROM hints) AND {pos_sql}
+                ORDER BY w.milestone, w.rank""",
+            pos_params,
+        ).fetchall()
+    if not rows:
+        raise HTTPException(status_code=404, detail="Nothing to do\n")
+
+    return _stream_hint_prompts(rows)
+
+
+def _stream_hint_prompts(rows):
     def run():
         for i, row in enumerate(rows, 1):
+            prefix = f"[{i}/{len(rows)}]"
+            if "milestone" in row.keys():
+                prefix += f" m{row['milestone']}"
             try:
                 payload = _create_hint_prompt(row["id"])
                 p = payload["prompt"]
-                line = f"[{i}/{len(rows)}] {payload['word']} imageable={p['imageable']} | {p['image_prompt']}"
+                line = f"{prefix} {payload['word']} imageable={p['imageable']} | {p['image_prompt']}"
 
             except HTTPException as e:
-                line = f"[{i}/{len(rows)}] {row['id']} FAILED: {e.detail}"
+                line = f"{prefix} {row['id']} FAILED: {e.detail}"
 
             print(line)
             yield line + "\n"

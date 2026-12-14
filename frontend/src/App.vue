@@ -57,7 +57,7 @@ const milestoneWords = computed(() => {
       <div><img src="/icons/icon.svg" width="30" height="30" alt="1000 words icon">
         <span class="headline">1000 words</span>
       </div>
-      <div>
+      <div class="d-flex flex-row">
         <div v-if="word_data" :title="'Milestone ' + word_data.milestone" class="milestone">Milestone {{
           word_data.milestone }}
         </div>

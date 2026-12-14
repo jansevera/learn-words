@@ -77,7 +77,7 @@ function milestoneStyle(m) {
 function pieStyle(m) {
     const pct = percentLearned(m, 100)
     return {
-        background: `conic-gradient(var(--mint) 0% ${pct}, var(--bg) ${pct} 100%)`,
+        background: `conic-gradient(var(--mint) 0% ${pct}, var(--surface) ${pct} 100%)`,
     }
 
 
@@ -121,7 +121,6 @@ function wordsToGo(learned, total) {
                 <div v-if="open" class="modal-overlay" @click.self="open = false">
                     <div class="progress-sheet" role="dialog" aria-modal="true">
                         <h1>Your Progress</h1>
-                        {{ progress }}
                         <div class="card">
                             <div class="card-body">
                                 <div class="d-flex">
@@ -137,19 +136,20 @@ function wordsToGo(learned, total) {
                                         <h3>
                                             Milestone {{ current_progress["milestone"] }}
                                         </h3>
-                                        <div class="word-to-go">{{ wordsToGo(current_progress["learned"],
-                                            current_progress["total"]) }} words to go</div>
+                                        <div class="word-to-go"><strong>{{ wordsToGo(current_progress["learned"],
+                                            current_progress["total"]) }} words to go</strong></div>
                                         <p>A word counts as learned at box 3 or higher.</p>
                                     </div>
                                 </div>
                             </div>
                         </div>
                         <h3>Leitner boxes in this milestone</h3>
-                        {{ leitner_boxes }}
                         <div class="leitner-boxes">
                             <div v-for="box in 6" :key="box" class="lt-box">
-                                <div class="lt-words"></div>
-                                <div class="lt-graph" :style="leitnerStyle(boxCounts[box - 1])">{{ boxCounts[box - 1] }}
+                                <div class="lt-bar">
+                                    <div class="lt-graph" :style="leitnerStyle(boxCounts[box - 1])">{{ boxCounts[box -
+                                        1] }}
+                                    </div>
                                 </div>
                                 <div class="lt-text">
                                     {{ box - 1 }}
@@ -206,7 +206,7 @@ function wordsToGo(learned, total) {
 </template>
 <style lang="scss" scoped>
 .pie {
-    background: conic-gradient(var(--mint) 0% 60%, var(--bg) 60% 100%);
+    background: conic-gradient(var(--mint) 0% 60%, var(--surface) 60% 100%);
     border-radius: 50%;
     width: 30%;
     aspect-ratio: 1/1;
@@ -216,7 +216,7 @@ function wordsToGo(learned, total) {
     justify-content: center;
 
     .inner-circle {
-        background: var(--surface);
+        background: var(--bg);
         border-radius: 50%;
         aspect-ratio: 1/1;
         display: flex;
@@ -256,7 +256,18 @@ function wordsToGo(learned, total) {
         border-radius: 14px;
         text-align: center;
 
+        // Takes the space left above .lt-text, so the bar's % height is relative to it
+        .lt-bar {
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+
         .lt-graph {
+            flex-shrink: 0;
             background-color: aquamarine;
             width: 100%;
             height: 0;
@@ -282,7 +293,7 @@ function wordsToGo(learned, total) {
             padding-top: 8px;
         }
 
-        .lt-word {
+        .lt-words {
             flex: 1;
         }
     }
@@ -337,6 +348,30 @@ function wordsToGo(learned, total) {
     width: min(90vw, 520px);
     max-height: 85vh;
     overflow-y: auto;
+
+    h3 {
+        text-transform: uppercase;
+        font-size: 1em;
+        color: var(--muted);
+    }
+
+    .word-to-go {
+        font-size: 1.7em;
+
+
+    }
+
+    .card-body {
+        background-color: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        font-size: 1rem;
+        margin-bottom: 18px;
+
+        p {
+            margin-bottom: 0;
+        }
+    }
 }
 
 .modal-enter-active,
@@ -353,8 +388,14 @@ function wordsToGo(learned, total) {
     width: 100%;
     display: flex;
     align-items: center;
-    gap: 8px;
     justify-content: center;
+    min-height: 30px !important;
+    height: 30px;
+
+    svg {
+        width: 30px;
+        height: 30px;
+    }
 }
 
 h4 {
@@ -362,6 +403,10 @@ h4 {
     font-size: 1rem;
     color: var(--muted);
     margin-top: 1.5em;
+}
+
+h1 {
+    margin-bottom: 18px;
 }
 
 .model {

@@ -58,7 +58,7 @@ const nextTime = computed(() => {
     <div class="hint">
         <Transition name="" mode="out-in">
             <QwenModal v-if="revealed" :word="word" />
-            <HintBody v-else />
+            <HintBody v-else :word="word" />
         </Transition>
     </div>
     <div class="answers" @click="revealed = !revealed">

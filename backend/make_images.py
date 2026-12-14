@@ -4,10 +4,10 @@
 Reads every imageable row of `hints` (joined with `words` for the label and
 milestone), adds a style to its prompt, sends it to a local OpenAI-compatible
 image server (e.g. llama.cpp / stable-diffusion.cpp serving FLUX.2-klein) and
-saves the results as <output>/<WORD_ID>.png (or <WORD_ID>_v2.png ... for extra variants).
+saves the results as <output>/<WORD_ID>.webp (or <WORD_ID>_v2.webp ... for extra variants).
 
 Style comparison (--compare) draws the same few words in several styles into
-style-compare/<style>/<WORD_ID>.png and writes style-compare/index.html, a grid
+style-compare/<style>/<WORD_ID>.webp and writes style-compare/index.html, a grid
 with one row per word and one column per style.
 
 Setup:
@@ -20,6 +20,7 @@ colour-shifted so its background matches it exactly (--no-match-background to sk
 Examples:
     python make_images.py                          # every hint, 1 variant each
     python make_images.py --milestone 1            # only words of milestone 1
+    python make_images.py --milestone 1 2 3        # words of milestones 1, 2 and 3
     python make_images.py --only 1157170 1587040   # just these word ids
     python make_images.py --variants 3             # 3 variants per word
     python make_images.py --size 768x768           # other image size
@@ -51,6 +52,8 @@ from dotenv import load_dotenv
 from openai import OpenAI
 from PIL import Image
 
+from pos_filter import pos_filter_sql
+
 #DEFAULT_MODEL = "unsloth/Z-Image-Turbo-GGUF"
 #DEFAULT_MODEL = "unsloth/MOSS-Image-SFT-GGUF"
 #DEFAULT_MODEL = "unsloth/Qwen-Image-2.1-GGUF"
@@ -66,6 +69,8 @@ BACKGROUND = ("Solid flat very dark blue-grey background in the exact colour #1B
 # The model gets close to the colour but never exact; images whose background is within
 # this distance (per RGB channel) are colour-shifted so the background is exactly CARD_COLOUR.
 MAX_BACKGROUND_SHIFT = 80
+# Every image is saved as WebP at this quality (0-100).
+WEBP_QUALITY = 80
 
 STYLES = {
     "flat": ("Flat vector illustration, simple shapes, soft pastel colours, "
@@ -123,18 +128,19 @@ COMPARE_FOLDER = ROOT / "style-compare"
 load_dotenv(ROOT / ".env")
 
 
-def load_hints(db_path: Path, milestone: int | None, only: list[str] | None) -> list[tuple[str, str, str]]:
+def load_hints(db_path: Path, milestones: list[int] | None, only: list[str] | None) -> list[tuple[str, str, str]]:
     """Return a list of (word_id, label, prompt) for imageable hints with a prompt."""
-    sql = """
+    pos_sql, params = pos_filter_sql("w")
+    sql = f"""
         SELECT h.word_id, w.word, w.meanings, h.prompt
         FROM hints h
         JOIN words w ON w.id = h.word_id
-        WHERE h.imageable = 1 AND TRIM(COALESCE(h.prompt, '')) <> ''
+        WHERE {pos_sql} AND TRIM(COALESCE(h.prompt, '')) <> ''
     """
-    params: list = []
-    if milestone is not None:
-        sql += " AND w.milestone = ?"
-        params.append(milestone)
+
+    if milestones:
+        sql += f" AND w.milestone IN ({','.join('?' * len(milestones))})"
+        params.extend(milestones)
     if only:
         sql += f" AND h.word_id IN ({','.join('?' * len(only))})"
         params.extend(only)
@@ -156,17 +162,16 @@ def resolve_style(value: str) -> str:
 
 
 def output_name(word_id: str, variant: int) -> str:
-    return f"{word_id}.png" if variant == 1 else f"{word_id}_v{variant}.png"
+    return f"{word_id}.webp" if variant == 1 else f"{word_id}_v{variant}.webp"
 
 
-def match_background(png: bytes, target: tuple[int, int, int] = CARD_COLOUR) -> tuple[bytes, str]:
+def match_background(im: Image.Image, target: tuple[int, int, int] = CARD_COLOUR) -> tuple[Image.Image, str]:
     """Shift colours so the image's background (median of its outer edge) becomes exactly `target`.
 
     Per channel, values from 0 to the background are scaled to 0..target and values from the
     background to 255 are scaled to target..255, so black stays black and white stays white.
-    Returns the new PNG and a short note for the log.
+    Returns the new image (RGB) and a short note for the log.
     """
-    im = Image.open(io.BytesIO(png)).convert("RGB")
     w, h = im.size
     border = 4
     edge = ([im.getpixel((x, y)) for x in range(0, w, 2) for y in (*range(border), *range(h - border, h))]
@@ -175,7 +180,7 @@ def match_background(png: bytes, target: tuple[int, int, int] = CARD_COLOUR) -> 
     shift = max(abs(bg[i] - target[i]) for i in range(3))
     found = "#{:02X}{:02X}{:02X}".format(*bg)
     if shift > MAX_BACKGROUND_SHIFT:
-        return png, f"background {found} too far off, left as is"
+        return im, f"background {found} too far off, left as is"
 
     lut: list[int] = []
     for b, t in zip(bg, target):
@@ -184,9 +189,7 @@ def match_background(png: bytes, target: tuple[int, int, int] = CARD_COLOUR) -> 
                 lut.append(round(v * t / b) if b else t)
             else:
                 lut.append(round(t + (v - b) * (255 - t) / (255 - b)) if b < 255 else 255)
-    out = io.BytesIO()
-    im.point(lut).save(out, format="PNG")
-    return out.getvalue(), f"background {found} → card colour"
+    return im.point(lut), f"background {found} → card colour"
 
 
 def generate(client: OpenAI, args, prompt: str, style: str, target: Path, line: str) -> bool | None:
@@ -207,11 +210,12 @@ def generate(client: OpenAI, args, prompt: str, style: str, target: Path, line: 
         b64 = result.data[0].b64_json if result.data else None
         if not b64:
             raise RuntimeError("server returned no image")
-        png, note = base64.b64decode(b64), "background not adjusted"
+        im = Image.open(io.BytesIO(base64.b64decode(b64))).convert("RGB")
+        note = "background not adjusted"
         if args.background and args.match_background:
-            png, note = match_background(png)
+            im, note = match_background(im)
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(png)
+        im.save(target, format="WEBP", quality=WEBP_QUALITY)
         print(f"saved {target} ({time.time() - started:.0f}s, {note})")
         return True
     except Exception as exc:  # keep going with the remaining hints
@@ -262,7 +266,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--db", default=DB_PATH, help=f"SQLite database (default: {DB_PATH})")
     parser.add_argument("--output", help=f"output folder (default: {IMAGE_FOLDER}, with --compare: {COMPARE_FOLDER})")
-    parser.add_argument("--milestone", type=int, help="only words of this milestone")
+    parser.add_argument("--milestone", type=int, nargs="+", metavar="N", help="only words of these milestones")
     parser.add_argument("--only", nargs="+", metavar="WORD_ID", help="only these word ids")
     parser.add_argument("--variants", type=int, default=1, help="images per word (default: 1, ignored with --compare)")
     parser.add_argument("--size", default="512x512", help="image size WxH (default: 512x512)")

@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS words (
     reading TEXT,
     kanji TEXT,
     meanings TEXT,
-    milestone INTEGER
+    milestone INTEGER,
+    part_of_speech TEXT
 )
 """
 

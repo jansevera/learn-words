@@ -221,6 +221,15 @@ header {
         min-height: 56px;
         font-weight: 600;
         justify-content: center;
+
+        span {
+            display: none;
+            font-weight: inherit;
+
+            &.open {
+                display: inherit;
+            }
+        }
     }
 
     .hint-body {
@@ -246,7 +255,7 @@ header {
         &.open {
             grid-template-rows: 1fr;
             opacity: 1;
-            padding-top: 18px;
+            padding-bottom: 18px;
         }
     }
 
