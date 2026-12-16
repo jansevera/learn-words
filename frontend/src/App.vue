@@ -2,11 +2,17 @@
 import FlashCard from './components/FlashCard.vue';
 import { ref, computed, onMounted } from 'vue'
 import ProgressModal from './components/ProgressModal.vue';
+import FillBlank from './components/FillBlank.vue';
+import WordOrder from './components/WordOrder.vue';
+import IconCards from './components/icons/IconCards.vue';
+import IconPencil from './components/icons/IconPencil.vue';
+import IconArrows from './components/icons/IconArrows.vue';
 
 const word_data = ref()
 const progress = ref()
 const serverResponse = ref('')
 const API = 'http://192.168.1.3:8000'
+const mode = ref('cards')
 
 const loadNext = async (excludeId) => {
   try {
@@ -58,10 +64,7 @@ const milestoneWords = computed(() => {
         <span class="headline">1000 words</span>
       </div>
       <div class="d-flex flex-row">
-        <div v-if="word_data" :title="'Milestone ' + word_data.milestone" class="milestone">Milestone {{
-          word_data.milestone }}
-        </div>
-        <ProgressModal v-if="progress" :progress="progress" />
+        <ProgressModal v-if="progress" :progress="progress" :word_data="word_data" />
       </div>
       <div class="milestone-data">
         <div class="bar-track">
@@ -72,11 +75,28 @@ const milestoneWords = computed(() => {
           <p>words {{ milestoneWords }}</p>
         </div>
       </div>
+      <div class="modes">
+        <button @click="mode = 'cards'" :class="{ active: mode === 'cards' }">
+          <IconCards /> Cards
+        </button>
+        <button @click="mode = 'fill'" :class="{ active: mode === 'fill' }">
+          <IconPencil /> Fill
+        </button>
+        <button @click="mode = 'order'" :class="{ active: mode === 'order' }">
+          <IconArrows /> Order
+        </button>
+      </div>
     </header>
 
-    <FlashCard v-if="word_data" :word="word_data" @answered="loadNext"></FlashCard>
-
-
+    <template v-if="mode == 'cards'">
+      <FlashCard v-if="word_data" :word="word_data" @answered="loadNext"></FlashCard>
+    </template>
+    <template v-else-if="mode == 'fill'">
+      <FillBlank />
+    </template>
+    <template v-else-if="mode == 'order'">
+      <WordOrder />
+    </template>
 
 
   </div>

@@ -1,5 +1,6 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { posLabels } from '../partOfSpeech'
 
 const props = defineProps({
     word: {
@@ -8,17 +9,21 @@ const props = defineProps({
     },
 })
 
+const hasImage = ref(true)
+
 const meanings = computed(() =>
     (props.word.meanings ?? '')
         .split(';')
         .map((m) => m.trim())
         .filter(Boolean)
 )
+
+const partOfSpeech = computed(() => posLabels(props.word.part_of_speech).join(', '))
 </script>
 <template>
     <div class="back">
         <div class="card-header">
-            <div :title="'Word ID ' + word.id" class="wordid">#{{ word.rank }}</div>
+            <div :title="'Word ID: ' + word.id" class="wordid">#{{ word.rank }}</div>
             <div>Tap to flip back</div>
         </div>
         <div class="card-body ">
@@ -34,6 +39,11 @@ const meanings = computed(() =>
             </div>
             <div class="bublles">
                 <div class="rank muted">rank {{ word.rank }}</div>
+                <div v-if="partOfSpeech" class="rank muted">{{ partOfSpeech }}</div>
+            </div>
+            <div class="hint-image">
+                <img v-if="hasImage" :src="'/hint-images/' + props.word.word_id + '.webp'" width="300" height="300"
+                    :alt="word['word'] + ' : ' + meanings[0]" @error="hasImage = false">
             </div>
         </div>
 

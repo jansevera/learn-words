@@ -70,6 +70,36 @@ header {
     }
 }
 
+.modes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    width: 100%;
+
+    button {
+        min-height: 40px;
+        border: 0;
+        border-radius: 10px;
+        background: none;
+        color: var(--text-2);
+
+        &.active {
+            background: var(--mint);
+            color: #0B1F1A;
+            font-weight: 600;
+        }
+
+        svg {
+            margin-right: 8px;
+        }
+    }
+
+}
+
 .word {
     font-size: 56px;
     font-weight: 600;
@@ -171,6 +201,27 @@ header {
         .bublles {
             margin-top: 18px;
         }
+
+        .hint-image {
+            img {
+                margin: auto;
+                display: block;
+                width: 27vh;
+                max-width: 100%;
+                height: auto;
+                max-height: 27vh;
+                aspect-ratio: 1 / 1;
+                object-fit: contain;
+                mask-image:
+                    linear-gradient(to right, transparent, black 15%, black 85%, transparent),
+                    linear-gradient(to bottom, transparent, black 15%, black 85%, transparent);
+                mask-composite: intersect;
+                -webkit-mask-image:
+                    linear-gradient(to right, transparent, black 15%, black 85%, transparent),
+                    linear-gradient(to bottom, transparent, black 15%, black 85%, transparent);
+                -webkit-mask-composite: source-in;
+            }
+        }
     }
 
     .box-seen {
@@ -244,11 +295,21 @@ header {
 
             img {
                 margin: auto;
-                width: 100%;
+                width: 27vh;
+                display: block;
+                max-width: 100%;
                 height: auto;
                 max-height: 27vh;
                 aspect-ratio: 1 / 1;
                 object-fit: contain;
+                mask-image:
+                    linear-gradient(to right, transparent, black 15%, black 85%, transparent),
+                    linear-gradient(to bottom, transparent, black 15%, black 85%, transparent);
+                mask-composite: intersect;
+                -webkit-mask-image:
+                    linear-gradient(to right, transparent, black 15%, black 85%, transparent),
+                    linear-gradient(to bottom, transparent, black 15%, black 85%, transparent);
+                -webkit-mask-composite: source-in;
             }
         }
 

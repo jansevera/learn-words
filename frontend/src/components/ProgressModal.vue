@@ -1,11 +1,14 @@
 <script setup>
 import IconQuestion from './icons/IconQuestion.vue';
 import { ref, watch, computed, onBeforeUnmount } from 'vue'
-import IconX from './icons/IconX.vue';
-import IconMenu from './icons/IconMenu.vue';
+import IconChart from './icons/IconChart.vue';
 
 const props = defineProps({
     progress: {
+        type: Object,
+        required: true,
+    },
+    word_data: {
         type: Object,
         required: true,
     },
@@ -114,7 +117,12 @@ function wordsToGo(learned, total) {
 <template>
     <div class="progress-modal">
         <button class="btn" @click.stop="open = true">
-            <IconMenu />
+            <div v-if="word_data" :title="'Milestone ' + word_data.milestone" class="milestone">Milestone {{
+                word_data.milestone }}
+                <span class="mint">
+                    <IconChart />
+                </span>
+            </div>
         </button>
         <Teleport to="body">
             <Transition name="modal">
@@ -393,8 +401,8 @@ function wordsToGo(learned, total) {
     height: 30px;
 
     svg {
-        width: 30px;
-        height: 30px;
+        width: 15px;
+        height: 15px;
     }
 }
 
