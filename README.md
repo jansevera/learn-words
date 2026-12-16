@@ -10,6 +10,19 @@ grouped into 10 milestones of 100 and scheduled with a Leitner box system
   Unsloth Studio) writes word explanations and image prompts. An image model
   (FLUX.2-klein) draws picture hints for the cards.
 
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/card-front.png" width="260" alt="Front of a flashcard showing the word ある"></td>
+    <td align="center"><img src="docs/screenshots/card-back.png" width="260" alt="Back of the flashcard with the meaning, part of speech and a picture hint"></td>
+    <td align="center"><img src="docs/screenshots/progress.png" width="260" alt="Progress window with the milestone ring, Leitner box chart and all milestones"></td>
+  </tr>
+  <tr>
+    <td align="center">Card front</td>
+    <td align="center">Card back with picture hint</td>
+    <td align="center">Progress</td>
+  </tr>
+</table>
+
 ## Features
 
 - **Cards:** flashcards that show the word first, then the reading, meanings and
