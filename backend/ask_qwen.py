@@ -88,3 +88,55 @@ def explain(wordSearched: str, reading: str, meaning: str):
 
 
     return {"word": word, "timing": elapsed, "usage": usage}
+
+SYSTEM_PROMPT_S = (
+    "You are a helpful Japanese teacher for an English-speaking beginner. "
+    "Write one short, natural Japanese sentence that uses the target word. "
+    "In `sentence` write only kanji and kana, never romaji; romaji goes only in `reading_romanji`. "
+    "`pieces` must split `sentence` into consecutive chunks (one word or word-plus-particle each) "
+    "that joined together give back `sentence` exactly. "
+    "`translation` must be in English only."
+)
+
+def _sentence_ok(s: SentenceFormat) -> bool:
+    return (
+        bool(s.word_form)
+        and s.word_form in s.sentence
+        and "".join(s.pieces) == s.sentence
+    )
+
+class SentenceFormat(BaseModel):
+    sentence: str = Field(description="Japanese sentence in kanji and kana only. No romaji or Latin letters.")
+    reading_hiragana: str = Field(description="The sentence written fully in hiragana.")
+    reading_romanji: str = Field(description="The sentence in romanji.")
+    word_form: str = Field(description="The target word `word` exactly as it appears in `sentence`, in its conjugated form (e.g. なります, 食べた). Copy it character for character from `sentence`.")
+    pieces: list[str] = Field(description="List of pieces that make together the `sentence`. One piece per word or word-plus-particle")
+    translation: str = Field(description="English translation of the `sentence`. Written in English only.")
+
+
+def get_sentence(wordSearched: str, reading: str, listOfKnownWords: list[str]):
+    known = ", ".join(listOfKnownWords)
+    sentence = None
+    response = {}
+    for _ in range(MAX_ATTEMPTS):
+        response = client.chat.completions.parse(
+            model=os.getenv("LLM_MODEL", ""),
+            messages=[
+                {"role": "system", "content": SYSTEM_PROMPT_S},
+                {"role": "user", "content": f"Write one Japanese sentence for a beginner using the word '{wordSearched}' (reading '{reading}'). For the other words, prefer these known words: {known}. Add an English translation."},
+            ],
+            response_format=SentenceFormat,
+            max_tokens=8192,
+        )
+        sentence = response.choices[0].message.parsed
+        if sentence is not None and _sentence_ok(sentence):
+            break
+
+    if sentence is None:
+        raise RuntimeError("Qwen returned no parsable answer")
+    if sentence.word_form not in sentence.sentence:
+        sentence.word_form = ""
+    #if "".join(sentence.pieces) == sentence.sentence:
+    #    break
+
+    return {"sentence": sentence}

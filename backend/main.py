@@ -40,6 +40,17 @@ CREATE TABLE IF NOT EXISTS hints (
     )    
 """
 
+CREATE_EXERCISES = """
+CREATE TABLE IF NOT EXISTS exercises (
+    id INTEGER PRIMARY KEY,
+    word_id TEXT,
+    json TEXT, 
+    type TEXT,
+    created TEXT
+    )    
+"""
+
+
 BOX_WAITING_TIME = [0, 1, 3, 7, 14, 30]
 
 class Answer(BaseModel):
@@ -78,6 +89,7 @@ with closing(write_conn()) as conn:
     conn.execute(CREATE_PROGRESS)
     conn.execute(CREATE_EXPLANATION)
     conn.execute(CREATE_HINTS)
+    conn.execute(CREATE_EXERCISES)
     cols = [r["name"] for r in conn.execute("PRAGMA table_info(progress)")]
     if "seen" not in cols:
         conn.execute("ALTER TABLE progress ADD COLUMN seen INTEGER NOT NULL DEFAULT 0")
@@ -288,3 +300,34 @@ def get_leitner_boxes():
         box = [r["box"] for r in rows]
         learned = [r["learned"] for r in rows]
         return {"box": box, "learned": learned}
+
+@app.get("/fill/sentence")
+def get_sentence():
+    with closing(get_conn()) as conn:
+        rows = conn.execute("SELECT * FROM exercises").fetchall()
+
+@app.get("/fill/sentence/{word_id}/create")
+def create_sentence(word_id: str):
+    word = _get_word_row(word_id)
+    result = {}
+    with closing(get_conn()) as conn:
+        rows = conn.execute("SELECT words.word FROM progress JOIN words ON progress.word_id = words.id "
+            "WHERE progress.box > 1 AND words.id != ?", (word_id,)).fetchall()
+        knowList = [k["word"] for k in rows]
+        
+    try:    
+        result = ask_qwen.get_sentence(wordSearched=word["word"], reading=word["reading"], listOfKnownWords=knowList)
+    except openai.APIConnectionError:
+        raise HTTPException(503, "Qwen is offline")
+    except RuntimeError:
+        raise HTTPException(502, "Qwen gave no usable answer")
+
+    payload = {"word_id": word_id, **result["sentence"].model_dump()}
+
+    with closing(write_conn()) as conn:
+        today = date.today().isoformat()
+        conn.execute("INSERT INTO exercises (word_id, json, type, created) VALUES (?, ?, ?, ?) ", (word_id, json.dumps(payload, ensure_ascii=False), "fill_sentence", today))
+        conn.commit()        
+    
+    return payload
+
