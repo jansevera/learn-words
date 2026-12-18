@@ -19,7 +19,7 @@ client = OpenAI(
 class Example(BaseModel):
     sentence: str = Field(description="Japanese sentence in kanji and kana only. No romaji or Latin letters.")
     reading_hiragana: str = Field(description="The sentence written fully in hiragana.")
-    reading_romanji: str = Field(description="The sentence in romaji.")
+    reading_romaji: str = Field(description="The sentence in romaji.")
     word_form: str = Field(description="The target word `word` exactly as it appears in `sentence`, in its conjugated form (e.g. なります, 食べた). Copy it character for character from `sentence`.")
     word_form_hiragana: str = Field(description="The same word exactly as it appears in `reading_hiragana`.")
     meaning: str = Field(description="English translation of the `sentence`. Written in English only.")
@@ -36,7 +36,7 @@ SYSTEM_PROMPT = (
     "Write all explanations in English: `category`, `short_meaning`, `memory_trick` and every `meaning` "
     "must be English sentences, never Japanese sentences. You may quote the Japanese word or kanji inside them. "
     "Japanese script appears only in `word`, `sentence`, `reading_hiragana`, `word_form` and `word_form_hiragana`. "
-    "In `sentence` write only kanji and kana, never romaji; romaji goes only in `reading_romanji`."
+    "In `sentence` write only kanji and kana, never romaji; romaji goes only in `reading_romaji`."
 )
 
 # Hiragana, katakana and CJK ideographs.
@@ -92,7 +92,7 @@ def explain(wordSearched: str, reading: str, meaning: str):
 SYSTEM_PROMPT_S = (
     "You are a helpful Japanese teacher for an English-speaking beginner. "
     "Write one short, natural Japanese sentence that uses the target word. "
-    "In `sentence` write only kanji and kana, never romaji; romaji goes only in `reading_romanji`. "
+    "In `sentence` write only kanji and kana, never romaji; romaji goes only in `reading_romaji`. "
     "`pieces` must split `sentence` into consecutive chunks (one word or word-plus-particle each) "
     "that joined together give back `sentence` exactly. "
     "`translation` must be in English only."
@@ -108,7 +108,7 @@ def _sentence_ok(s: SentenceFormat) -> bool:
 class SentenceFormat(BaseModel):
     sentence: str = Field(description="Japanese sentence in kanji and kana only. No romaji or Latin letters.")
     reading_hiragana: str = Field(description="The sentence written fully in hiragana.")
-    reading_romanji: str = Field(description="The sentence in romanji.")
+    reading_romaji: str = Field(description="The sentence in romaji.")
     word_form: str = Field(description="The target word `word` exactly as it appears in `sentence`, in its conjugated form (e.g. なります, 食べた). Copy it character for character from `sentence`.")
     pieces: list[str] = Field(description="List of pieces that make together the `sentence`. One piece per word or word-plus-particle")
     translation: str = Field(description="English translation of the `sentence`. Written in English only.")

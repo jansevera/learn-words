@@ -150,7 +150,8 @@ header {
     perspective: 1000px;
     font-size: 15px;
     font-family: Inter, sans-serif;
-    border: 0;
+    border: 1px solid var(--border);
+
     cursor: pointer;
 
     .card-header {

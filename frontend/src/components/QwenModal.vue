@@ -30,7 +30,7 @@ const error = ref('')
 const timing = ref(null) // seconds the model took, measured in ask_qwen.py
 const tokens = ref(null) // completion tokens, from the model's usage report
 
-// The FastAPI route is /explain/{word_id} (get_explain is only the Python function name);
+// The FastAPI route is /explain/{word_id}
 // /explain/{word_id}/new skips the cached answer.
 const fetchExplain = async (url) => {
     loading.value = true
@@ -71,14 +71,14 @@ watch(() => props.word.word, () => {
     tokens.value = null
 })
 
-// Which examples show their romanji, by example index: hidden until the reading is clicked
-const romanjiOpen = ref({})
-const toggleRomanji = (i) => {
-    romanjiOpen.value[i] = !romanjiOpen.value[i]
+// Which examples show their romaji, by example index: hidden until the reading is clicked
+const romajiOpen = ref({})
+const toggleRomaji = (i) => {
+    romajiOpen.value[i] = !romajiOpen.value[i]
 }
 // New examples (another word, or Ask Again) start hidden again
 watch(explanation, () => {
-    romanjiOpen.value = {}
+    romajiOpen.value = {}
 })
 
 const splitHit = (text, target) => {
@@ -120,14 +120,14 @@ const splitHit = (text, target) => {
                                     </template>
                                 </div>
                                 <button type="button" class="reading reading-toggle" lang="ja"
-                                    :aria-expanded="!!romanjiOpen[i]" @click.stop="toggleRomanji(i)">
+                                    :aria-expanded="!!romajiOpen[i]" @click.stop="toggleRomaji(i)">
                                     <template v-for="(r, k) in splitHit(ex.reading_hiragana, ex.word_form_hiragana)"
                                         :key="k">
                                         <span v-if="r.hit">{{ r.text }}</span><template v-else>{{ r.text }}</template>
                                     </template>
                                     <IconQuestion />
                                 </button>
-                                <div v-show="romanjiOpen[i]" class="reading">{{ ex.reading_romanji }}</div>
+                                <div v-show="romajiOpen[i]" class="reading">{{ ex.reading_romaji }}</div>
                                 <div class="translation">{{ ex.meaning }}</div>
                             </div>
 
@@ -250,7 +250,7 @@ h4 {
         }
     }
 
-    // The hiragana line is a button that shows the romanji below it
+    // The hiragana line is a button that shows the romaji below it
     .reading-toggle {
         display: inline-flex;
         align-items: center;

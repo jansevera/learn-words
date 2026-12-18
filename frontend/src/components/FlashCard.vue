@@ -83,4 +83,8 @@ const nextTime = computed(() => {
     <p v-if="serverResponse">{{ serverResponse }}</p>
 </template>
 
-<style scoped></style>
+<style scoped>
+.card {
+    border: 0;
+}
+</style>

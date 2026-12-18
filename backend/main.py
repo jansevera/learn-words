@@ -301,17 +301,43 @@ def get_leitner_boxes():
         learned = [r["learned"] for r in rows]
         return {"box": box, "learned": learned}
 
-@app.get("/fill/sentence")
-def get_sentence():
+@app.get("/fill/sentence/{word_id}")
+def get_sentence(word_id: str):
+    word_type = ""
     with closing(get_conn()) as conn:
-        rows = conn.execute("SELECT * FROM exercises").fetchall()
+        sentence = conn.execute("SELECT * FROM exercises WHERE word_id = ?", (word_id,)).fetchone()
+        if sentence is None:
+            raise HTTPException(status_code=404, detail="No exercise for this word yet")
+        
+        #get random words
+        word = conn.execute("SELECT * FROM words WHERE id = ?", (word_id,)).fetchone()
+        if word is None:
+            raise HTTPException(status_code=404, detail="Word ID not found.")
+        word_type = word["part_of_speech"]
+
+        other_words = conn.execute(
+            """ SELECT words.word, words.meanings FROM progress 
+                INNER JOIN words ON progress.word_id = words.id
+                WHERE progress.box > 1 AND words.id != ?
+                ORDER BY (words.part_of_speech = ?) DESC, RANDOM()
+                LIMIT 3""", 
+            (word_id, word_type,)
+        ).fetchall()
+        #ORDER BY (substr(words.part_of_speech || ',', 1, instr(words.part_of_speech || ',', ',') - 1) = substr(? || ',', 1, instr(? || ',', ',') - 1)) DESC, RANDOM()
+
+    payload = json.loads(sentence["json"])
+    payload["choices"] = [dict(r) for r in other_words]
+
+    return payload
+
+
 
 @app.get("/fill/sentence/{word_id}/create")
 def create_sentence(word_id: str):
     word = _get_word_row(word_id)
     result = {}
     with closing(get_conn()) as conn:
-        rows = conn.execute("SELECT words.word FROM progress JOIN words ON progress.word_id = words.id "
+        rows = conn.execute("SELECT words.word  FROM progress JOIN words ON progress.word_id = words.id "
             "WHERE progress.box > 1 AND words.id != ?", (word_id,)).fetchall()
         knowList = [k["word"] for k in rows]
         
@@ -322,7 +348,7 @@ def create_sentence(word_id: str):
     except RuntimeError:
         raise HTTPException(502, "Qwen gave no usable answer")
 
-    payload = {"word_id": word_id, **result["sentence"].model_dump()}
+    payload = {"word_id": word_id, "word_meaning": word["meanings"].split(';')[0].trim(), **result["sentence"].model_dump()}
 
     with closing(write_conn()) as conn:
         today = date.today().isoformat()
