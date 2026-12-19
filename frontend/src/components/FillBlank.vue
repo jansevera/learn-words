@@ -74,7 +74,7 @@ fetchSentence(2086960)
 </script>
 <template>
 
-    <h4>Fill the missing word</h4>
+
     <p v-if="error">{{ error }}</p>
     <div v-else-if="exercise">
         {{ exercise }}
@@ -82,28 +82,43 @@ fetchSentence(2086960)
 
         <div class="card">
             <div class="card-body">
-
-                <template v-if="answered"> {{ exercise.sentence }}</template>
-                <template v-else>
-                    <div class="sentence">
-                        <template v-for="(r, k) in splitHit(exercise.sentence, exercise.word_form)" :key="k">
-                            <span v-if="r.hit" class="blank-space">&nbsp;</span><template v-else>{{ r.text
-                                }}</template>
+                <h4>Fill the missing word</h4>
+                <div class="sentence">
+                    <template v-for="(r, k) in splitHit(exercise.sentence, exercise.word_form)" :key="k">
+                        <span v-if="r.hit" class="blank-space" :class="{ answered }">
+                            <template v-if="answered">
+                                {{ r.text }}
+                            </template>
+                            <template v-else>
+                                &nbsp;
+                            </template>
+                        </span>
+                        <template v-else>
+                            {{ r.text }}
                         </template>
-                    </div>
-                    <div v-if="exercise.sentence != exercise.reading_hiragana" class="hiragana muted">
-                        <template v-for="(p, j) in splitHit(exercise.reading_hiragana, exercise.word_form)" :key="j">
-                            <span v-if="p.hit" class="blank-space">&nbsp;</span><template v-else>{{ p.text }}</template>
+                    </template>
+                </div>
+                <div v-if="exercise.sentence != exercise.reading_hiragana" class="hiragana muted">
+                    <template v-for="(p, j) in splitHit(exercise.reading_hiragana, exercise.word_form)" :key="j">
+                        <span v-if="p.hit" class="blank-space" :class="{ answered }">
+                            <template v-if="answered">
+                                {{ p.text }}
+                            </template>
+                            <template v-else>
+                                &nbsp;
+                            </template>
+                        </span>
+                        <template v-else>
+                            {{ p.text }}
                         </template>
-                    </div>
-                    <button type="button" class="btn btn-romaji reading-toggle" lang="ja"
-                        :aria-expanded="!!romajiOpen[0]" @click.stop="toggleRomaji(0)">Show rōmaji
-                        <IconQuestion />
-                    </button>
-                    <div v-show="romajiOpen[0]" class="reading">{{ exercise.reading_romaji }}</div>
+                    </template>
+                </div>
+                <button type=" button" class="btn btn-romaji reading-toggle" lang="ja" :aria-expanded="!!romajiOpen[0]"
+                    @click.stop="toggleRomaji(0)">Show rōmaji
+                    <IconQuestion />
+                </button>
+                <div v-show="romajiOpen[0]" class="reading">{{ exercise.reading_romaji }}</div>
 
-
-                </template>
                 <div class="card-footer">
                     <div class="translation" lang="en">{{ exercise.translation }}</div>
                 </div>
@@ -111,16 +126,24 @@ fetchSentence(2086960)
         </div>
         <div class="choose-answer">
             <template v-for="(c, i) in choices" :key="i">
-                <button type="button" lang="ja" class="btn btn-answer" @click="checkAnswer(c)" v-if="!answered">{{
-                    c.word
-                }}
+                <button type="button" lang="ja" class="btn btn-answer"
+                    :class="{ picked: yourAnswer === c, correct: yourAnswer === c && correctAnswer, wrong: yourAnswer === c && !correctAnswer }"
+                    @click="checkAnswer(c)" :disabled="answered">
+                    {{ c.word }}
                 </button>
             </template>
         </div>
-        <div v-if="correctAnswer && answered">that's correct</div>
-        <div v-else-if="answered">Not correct!<br>
-            You picked {{ yourAnswer.word }} ({{ yourAnswer.meanings?.split(';')[0].trim() }}), correct is {{
-                exercise.word_form }}
+        <div class="card">
+            <div class="card-body">
+                <div v-if="correctAnswer && answered">that's correct</div>
+                <div v-else-if="answered">Not correct!<br>
+                    You picked <strong class="again">{{ yourAnswer.word }}</strong> ({{
+                        yourAnswer.meanings?.split(';')[0].trim()
+                    }}). The
+                    correct answer is <strong class="mint">{{
+                        exercise.word_form }}</strong> ({{ exercise.word_meaning }})
+                </div>
+            </div>
         </div>
     </div>
 </template>
@@ -139,9 +162,11 @@ h4 {
 
     .blank-space {
         border-bottom: 4px dashed var(--mint);
-        line-height: 0.6em;
-        width: 90px;
+        line-height: 1.1em;
+        min-width: 90px;
+        text-align: center;
         display: inline-block;
+        color: var(--mint);
     }
 }
 
@@ -151,8 +176,9 @@ h4 {
 
     .blank-space {
         border-bottom: 2px dashed var(--muted);
-        line-height: 0.6em;
-        width: 60px;
+        line-height: 1.1em;
+        min-width: 60px;
+        text-align: center;
         display: inline-block;
     }
 }
@@ -202,5 +228,23 @@ h4 {
     background: var(--surface);
     border: 1px solid var(--border);
     color: var(--text);
+
+    /* Keep the picked button fully visible even though answered buttons are disabled */
+    &.picked {
+        opacity: 1;
+        border-width: 2px;
+    }
+
+    &.correct {
+        border-color: var(--mint);
+        background-color: var(--mint);
+        color: var(--text-on-mint);
+    }
+
+    &.wrong {
+        border-color: var(--again);
+        color: var(--again);
+        border-width: 2px;
+    }
 }
 </style>

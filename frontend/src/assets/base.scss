@@ -81,10 +81,18 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+strong {
+  font-weight: 700;
+}
+
 .muted {
   color: var(--muted);
 }
 
 .mint {
   color: var(--mint);
+}
+
+.again {
+  color: var(--again)
 }

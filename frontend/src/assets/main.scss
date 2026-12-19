@@ -349,6 +349,10 @@ header {
     border-radius: 16px;
     font-weight: 600;
     border: 0;
+
+    &disabled {
+        color: var(--muted);
+    }
 }
 
 .btn-again {

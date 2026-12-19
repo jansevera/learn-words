@@ -348,7 +348,7 @@ def create_sentence(word_id: str):
     except RuntimeError:
         raise HTTPException(502, "Qwen gave no usable answer")
 
-    payload = {"word_id": word_id, "word_meaning": word["meanings"].split(';')[0].trim(), **result["sentence"].model_dump()}
+    payload = {"word_id": word_id, "word_meaning": word["meanings"].split(";")[0].strip(), **result["sentence"].model_dump()}
 
     with closing(write_conn()) as conn:
         today = date.today().isoformat()
