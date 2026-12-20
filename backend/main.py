@@ -269,17 +269,46 @@ def create_all_prompts():
     return _stream_hint_prompts(rows)
 
 
+def _hint_prompt_line(row):
+    payload = _create_hint_prompt(row["id"])
+    p = payload["prompt"]
+    return f"{payload['word']} imageable={p['imageable']} | {p['image_prompt']}"
+
+
 def _stream_hint_prompts(rows):
+    return _stream_rows(rows, _hint_prompt_line)
+
+
+@app.get("/milestones/{milestone}/exercises")
+def create_milestone_exercises(milestone: int):
+    with closing(get_conn()) as conn:
+        rows = conn.execute(
+            """SELECT w.id, w.rank, w.word FROM words w
+                WHERE w.milestone = ?
+                  AND w.id NOT IN (SELECT word_id FROM exercises WHERE type = 'fill_sentence')
+                ORDER BY w.rank""",
+            (milestone,),
+        ).fetchall()
+    if not rows:
+        raise HTTPException(status_code=404, detail="Nothing to do\n")
+
+    return _stream_rows(rows, _exercise_line)
+
+
+def _exercise_line(row):
+    p = create_sentence(row["id"])
+    return f"{row['word']} | {p['sentence']} | {p['translation']}"
+
+
+def _stream_rows(rows, make_line):
+    # make_line(row) does the work for one word and returns its log text.
     def run():
         for i, row in enumerate(rows, 1):
             prefix = f"[{i}/{len(rows)}]"
             if "milestone" in row.keys():
                 prefix += f" m{row['milestone']}"
             try:
-                payload = _create_hint_prompt(row["id"])
-                p = payload["prompt"]
-                line = f"{prefix} {payload['word']} imageable={p['imageable']} | {p['image_prompt']}"
-
+                line = f"{prefix} {make_line(row)}"
             except HTTPException as e:
                 line = f"{prefix} {row['id']} FAILED: {e.detail}"
 

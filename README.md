@@ -158,6 +158,14 @@ python make_images.py --help             # all options
 Images are saved as `frontend/public/hint-images/<word_id>.webp`. Their
 background is shifted to match the card colour.
 
+## Fill exercises
+
+Fill-in-the-blank sentences are written by the LLM too. With the backend
+running, open `http://localhost:8000/milestones/1/exercises` to create them for
+milestone 1. The backend streams its progress as it goes. Only words without a
+fill exercise yet are processed. The other words in each sentence are taken from
+words you already know (Leitner box 2 or higher) where possible.
+
 ## API
 
 | Method | Path | Purpose |
@@ -173,6 +181,9 @@ background is shifted to match the card colour.
 | GET | `/hint/{id}/create` | create the image prompt for one word |
 | GET | `/milestones/{n}/image-prompts` | create image prompts for a milestone (streamed) |
 | GET | `/image-prompts` | create image prompts for all words (streamed) |
+| GET | `/fill/sentence/{id}` | fill-in-the-blank exercise for one word, with 3 wrong choices |
+| GET | `/fill/sentence/{id}/create` | create the fill exercise for one word |
+| GET | `/milestones/{n}/exercises` | create fill exercises for a milestone (streamed) |
 
 FastAPI's interactive docs are at `http://localhost:8000/docs`.
 

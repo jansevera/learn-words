@@ -1,6 +1,10 @@
 <script setup>
 import { ref, watch } from 'vue'
 import IconQuestion from './icons/IconQuestion.vue'
+import IconCheck from './icons/IconCheck.vue'
+import IconX from './icons/IconX.vue'
+import IconXCircle from './icons/IconXCircle.vue'
+import IconCheckCircle from './icons/IconCheckCircle.vue'
 
 const API = 'http://192.168.1.3:8000'
 const choices = ref()
@@ -73,85 +77,136 @@ fetchSentence(2086960)
 
 </script>
 <template>
+    <div v-if="error">{{ error }}</div>
 
-
-    <p v-if="error">{{ error }}</p>
-    <div v-else-if="exercise">
-        {{ exercise }}
-        <br><br>
-
-        <div class="card">
-            <div class="card-body">
-                <h4>Fill the missing word</h4>
-                <div class="sentence">
-                    <template v-for="(r, k) in splitHit(exercise.sentence, exercise.word_form)" :key="k">
-                        <span v-if="r.hit" class="blank-space" :class="{ answered }">
-                            <template v-if="answered">
-                                {{ r.text }}
-                            </template>
-                            <template v-else>
-                                &nbsp;
-                            </template>
-                        </span>
-                        <template v-else>
+    <div class="card exercise" v-if="exercise">
+        <div class="card-body">
+            <h2>Fill the missing word</h2>
+            <div class="sentence">
+                <template v-for="(r, k) in splitHit(exercise.sentence, exercise.word_form)" :key="k">
+                    <span v-if="r.hit" class="blank-space" :class="{ answered }">
+                        <template v-if="answered">
                             {{ r.text }}
                         </template>
-                    </template>
-                </div>
-                <div v-if="exercise.sentence != exercise.reading_hiragana" class="hiragana muted">
-                    <template v-for="(p, j) in splitHit(exercise.reading_hiragana, exercise.word_form)" :key="j">
-                        <span v-if="p.hit" class="blank-space" :class="{ answered }">
-                            <template v-if="answered">
-                                {{ p.text }}
-                            </template>
-                            <template v-else>
-                                &nbsp;
-                            </template>
-                        </span>
                         <template v-else>
+                            &nbsp;
+                        </template>
+                    </span>
+                    <template v-else>
+                        {{ r.text }}
+                    </template>
+                </template>
+            </div>
+            <div v-if="exercise.sentence != exercise.reading_hiragana" class="hiragana muted">
+                <template v-for="(p, j) in splitHit(exercise.reading_hiragana, exercise.word_form)" :key="j">
+                    <span v-if="p.hit" class="blank-space" :class="{ answered }">
+                        <template v-if="answered">
                             {{ p.text }}
                         </template>
+                        <template v-else>
+                            &nbsp;
+                        </template>
+                    </span>
+                    <template v-else>
+                        {{ p.text }}
                     </template>
-                </div>
-                <button type=" button" class="btn btn-romaji reading-toggle" lang="ja" :aria-expanded="!!romajiOpen[0]"
-                    @click.stop="toggleRomaji(0)">Show rōmaji
-                    <IconQuestion />
-                </button>
-                <div v-show="romajiOpen[0]" class="reading">{{ exercise.reading_romaji }}</div>
-
-                <div class="card-footer">
-                    <div class="translation" lang="en">{{ exercise.translation }}</div>
-                </div>
+                </template>
             </div>
-        </div>
-        <div class="choose-answer">
-            <template v-for="(c, i) in choices" :key="i">
-                <button type="button" lang="ja" class="btn btn-answer"
-                    :class="{ picked: yourAnswer === c, correct: yourAnswer === c && correctAnswer, wrong: yourAnswer === c && !correctAnswer }"
-                    @click="checkAnswer(c)" :disabled="answered">
-                    {{ c.word }}
-                </button>
-            </template>
-        </div>
-        <div class="card">
-            <div class="card-body">
-                <div v-if="correctAnswer && answered">that's correct</div>
-                <div v-else-if="answered">Not correct!<br>
-                    You picked <strong class="again">{{ yourAnswer.word }}</strong> ({{
-                        yourAnswer.meanings?.split(';')[0].trim()
-                    }}). The
-                    correct answer is <strong class="mint">{{
-                        exercise.word_form }}</strong> ({{ exercise.word_meaning }})
-                </div>
+            <button type=" button" class="btn btn-romaji reading-toggle" lang="ja" :aria-expanded="!!romajiOpen[0]"
+                @click.stop="toggleRomaji(0)">Show rōmaji
+                <IconQuestion />
+            </button>
+            <div v-show="romajiOpen[0]" class="reading">{{ exercise.reading_romaji }}</div>
+
+            <div class="card-footer">
+                <div class="translation" lang="en">{{ exercise.translation }}</div>
             </div>
         </div>
     </div>
+
+    <div class="choose-answer">
+        <template v-for="(c, i) in choices" :key="i">
+            <button type="button" lang="ja" class="btn btn-answer"
+                :class="{ picked: yourAnswer === c, correct: yourAnswer === c && correctAnswer, wrong: yourAnswer === c && !correctAnswer, thiscorrect: c.word === exercise.word_form && answered }"
+                @click="checkAnswer(c)" :disabled="answered">
+                {{ c.word }}
+                <template v-if="answered">
+                    <template :class="{ show: yourAnswer === c && !correctAnswer }">
+                        <IconX />
+                    </template>
+                    <template :class="{ show: c.word === exercise.word_form && answered }">
+                        <IconCheck />
+                    </template>
+                </template>
+            </button>
+        </template>
+    </div>
+    <div v-if="!answered">
+        <button type="button" class="btn">Skip this exercise for now?</button>
+    </div>
+    <template v-else-if="correctAnswer && answered">
+        <div class="card correct">
+            <div class="card-body">
+                <h3>
+                    <IconCheckCircle /> That's correct!
+                </h3>
+                <button type="button" class="btn btn-primary">Next sentence</button>
+            </div>
+        </div>
+    </template>
+    <template v-else-if="answered">
+        <div class="card wrong">
+            <div class="card-body">
+                <h3>
+                    <IconXCircle /> Not correct!
+                </h3>
+                <p>You picked <strong class="again">{{ yourAnswer.word }}</strong> ({{
+                    yourAnswer.meanings?.split(';')[0].trim()
+                }}). The
+                    correct answer is <strong class="mint">{{
+                        exercise.word_form }}</strong> ({{ exercise.word_meaning }}).</p>
+                <button type="button" class="btn btn-primary">Next sentence</button>
+            </div>
+        </div>
+    </template>
+
 </template>
 <style scoped>
-h4 {
+.exercise {
+    justify-content: flex-start;
+}
+
+h2 {
     text-transform: uppercase;
     color: var(--muted);
     font-size: 1em;
+}
+
+h3 {
+    margin-bottom: 18px;
+
+    svg {
+        width: 32px;
+        height: 32px;
+    }
+}
+
+.correct {
+    border-color: var(--mint);
+    flex: 0;
+
+    h3 svg {
+        color: var(--mint);
+    }
+}
+
+.wrong {
+    border-color: var(--again);
+    flex: 0;
+
+    h3 svg {
+        color: var(--again);
+    }
 }
 
 .sentence {
@@ -198,7 +253,8 @@ h4 {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
-    margin-top: 18px;
+    margin: 18px 0;
+
 }
 
 .btn-romaji {
@@ -238,13 +294,35 @@ h4 {
     &.correct {
         border-color: var(--mint);
         background-color: var(--mint);
-        color: var(--text-on-mint);
+        color: var(--text-on-mint) !important;
     }
 
     &.wrong {
         border-color: var(--again);
         color: var(--again);
         border-width: 2px;
+
+        svg {
+            width: 18px;
+            height: 18px;
+        }
+    }
+
+    .show {
+        display: block;
+        align-self: center;
+    }
+
+    svg {
+        width: 25px;
+        height: 25px;
+    }
+
+    &.thiscorrect {
+        border-color: var(--mint);
+        color: var(--mint);
+        border-width: 2px;
+        opacity: 1;
     }
 }
 </style>
