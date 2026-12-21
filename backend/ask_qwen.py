@@ -94,7 +94,9 @@ SYSTEM_PROMPT_S = (
     "Write one short, natural Japanese sentence that uses the target word. "
     "In `sentence` write only kanji and kana, never romaji; romaji goes only in `reading_romaji`. "
     "`pieces` must split `sentence` into consecutive chunks (one word or word-plus-particle each) "
-    "that joined together give back `sentence` exactly. "
+    "that joined together give back `sentence` exactly, including punctuation such as 。 and 、. "
+    "`word_form` is the target word exactly as it appears in `sentence`, conjugated if the sentence conjugates it "
+    "(e.g. 見ます for 見る), copied character for character; never empty, never romaji, never English. "
     "`translation` must be in English only."
 )
 
@@ -115,28 +117,30 @@ class SentenceFormat(BaseModel):
 
 
 def get_sentence(wordSearched: str, reading: str, listOfKnownWords: list[str]):
-    known = ", ".join(listOfKnownWords)
-    sentence = None
-    response = {}
+    # Empty for the very first word.
+    known = f" For the other words, prefer these known words: {', '.join(listOfKnownWords)}." if listOfKnownWords else ""
     for _ in range(MAX_ATTEMPTS):
         response = client.chat.completions.parse(
             model=os.getenv("LLM_MODEL", ""),
             messages=[
                 {"role": "system", "content": SYSTEM_PROMPT_S},
-                {"role": "user", "content": f"Write one Japanese sentence for a beginner using the word '{wordSearched}' (reading '{reading}'). For the other words, prefer these known words: {known}. Add an English translation."},
+                {"role": "user", "content": f"Write one Japanese sentence for a beginner using the word '{wordSearched}' (reading '{reading}').{known} Add an English translation."},
             ],
             response_format=SentenceFormat,
             max_tokens=8192,
         )
         sentence = response.choices[0].message.parsed
-        if sentence is not None and _sentence_ok(sentence):
-            break
+        if sentence is None:
+            continue
+        # Qwen sometimes gets only `word_form` wrong: a note added ("だ (copula)") or the word before
+        # it included (犬だ for だ). Use the word itself when it appears exactly once; more often
+        # (e.g. し in おもしろいし) we can't tell which one is meant, so try again.
+        form = sentence.word_form
+        if form not in sentence.sentence or (form != wordSearched and form.endswith(wordSearched)) or not form:
+            if sentence.sentence.count(wordSearched) != 1:
+                continue
+            sentence.word_form = wordSearched
+        if _sentence_ok(sentence):
+            return {"sentence": sentence}
 
-    if sentence is None:
-        raise RuntimeError("Qwen returned no parsable answer")
-    if sentence.word_form not in sentence.sentence:
-        sentence.word_form = ""
-    #if "".join(sentence.pieces) == sentence.sentence:
-    #    break
-
-    return {"sentence": sentence}
+    raise RuntimeError("Qwen returned no usable sentence")

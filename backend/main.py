@@ -366,8 +366,8 @@ def create_sentence(word_id: str):
     word = _get_word_row(word_id)
     result = {}
     with closing(get_conn()) as conn:
-        rows = conn.execute("SELECT words.word  FROM progress JOIN words ON progress.word_id = words.id "
-            "WHERE progress.box > 1 AND words.id != ?", (word_id,)).fetchall()
+        # New words are introduced by rank, so everything ranked lower is known by the time this word comes up.
+        rows = conn.execute("SELECT word FROM words WHERE rank < ? ORDER BY rank", (word["rank"],)).fetchall()
         knowList = [k["word"] for k in rows]
         
     try:    
@@ -386,3 +386,16 @@ def create_sentence(word_id: str):
     
     return payload
 
+@app.get("/fill/batch")
+def create_batch():
+    with closing(get_conn()) as conn:
+        rows = conn.execute("""
+            SELECT * FROM exercises JOIN progress ON exercises.word_id = progress.word_id        WHERE exercises.type = 'fill_sentence'
+            ORDER BY RANDOM() LIMIT 10
+        """).fetchall()
+    if not rows:
+        raise HTTPException(status_code=404, detail="Nothing to do\n")
+
+    sentence_ids = [get_sentence(r["word_id"]) for r in rows]
+
+    return sentence_ids

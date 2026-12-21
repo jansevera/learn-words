@@ -164,7 +164,8 @@ Fill-in-the-blank sentences are written by the LLM too. With the backend
 running, open `http://localhost:8000/milestones/1/exercises` to create them for
 milestone 1. The backend streams its progress as it goes. Only words without a
 fill exercise yet are processed. The other words in each sentence are taken from
-words you already know (Leitner box 2 or higher) where possible.
+words with a lower rank where possible: new words are introduced by rank, so you
+will have seen those first. This way exercises can be created ahead of time.
 
 ## API
 

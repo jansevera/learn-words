@@ -13,6 +13,8 @@ const exercise = ref()
 const answered = ref(false)
 const correctAnswer = ref(false)
 const yourAnswer = ref()
+const batch = ref()
+const counter = ref(0)
 
 const shuffle = (arr) => {
     for (let i = arr.length - 1; i > 0; i--) {
@@ -22,26 +24,29 @@ const shuffle = (arr) => {
     return arr
 }
 
-// The FastAPI route is /explain/{word_id}
-// /explain/{word_id}/new skips the cached answer.
-const fetchSentence = async (word_id) => {
+const showExercise = () => {
+    exercise.value = batch.value[counter.value]
+    choices.value = shuffle([...exercise.value.choices, { word: exercise.value.word_form }])
+    answered.value = false
+    correctAnswer.value = false
+    yourAnswer.value = undefined
+}
+
+const fetchBatch = async () => {
     error.value = ''
     try {
-        const response = await fetch(`${API}/fill/sentence/${encodeURIComponent(word_id)}`)
+        const response = await fetch(`${API}/fill/batch`)
         if (!response.ok) {
-            // FastAPI puts the HTTPException message in `detail`, e.g. "Qwen is offline"
             const body = await response.json().catch(() => ({}))
-            error.value = body.detail || 'Qwen could not be reached.'
+            error.value = body.detail || 'Could not load exercises.'
             return
         }
-        //const data = await response.json()
-        exercise.value = await response.json()
-        choices.value = shuffle([...exercise.value.choices, { word: exercise.value.word_form },])
+        batch.value = await response.json()
+        counter.value = 0
+        showExercise()
     } catch (e) {
         console.error(e)
-        error.value = e
-    } finally {
-        //loading.value = false
+        error.value = 'Could not reach the server.'
     }
 }
 
@@ -73,15 +78,29 @@ const checkAnswer = (choice) => {
     }
 }
 
-fetchSentence(2086960)
+// fetchSentence(2086960)
+fetchBatch()
+
+const nextSentence = () => {
+    if (counter.value + 1 < batch.value.length) {
+        counter.value++
+        showExercise()
+    } else {
+        fetchBatch()   // batch finished, load a new one
+    }
+}
 
 </script>
 <template>
     <div v-if="error">{{ error }}</div>
 
     <div class="card exercise" v-if="exercise">
-        <div class="card-body">
+        <div class="card-header">
             <h2>Fill the missing word</h2>
+            <div v-if="batch">{{ counter + 1 }} / {{ batch.length }}</div>
+
+        </div>
+        <div class="card-body">
             <div class="sentence">
                 <template v-for="(r, k) in splitHit(exercise.sentence, exercise.word_form)" :key="k">
                     <span v-if="r.hit" class="blank-space" :class="{ answered }">
@@ -150,7 +169,7 @@ fetchSentence(2086960)
                 <h3>
                     <IconCheckCircle /> That's correct!
                 </h3>
-                <button type="button" class="btn btn-primary">Next sentence</button>
+                <button type="button" class="btn btn-primary" @click="nextSentence()">Next sentence</button>
             </div>
         </div>
     </template>
@@ -162,16 +181,24 @@ fetchSentence(2086960)
                 </h3>
                 <p>You picked <strong class="again">{{ yourAnswer.word }}</strong> ({{
                     yourAnswer.meanings?.split(';')[0].trim()
-                }}). The
+                    }}). The
                     correct answer is <strong class="mint">{{
                         exercise.word_form }}</strong> ({{ exercise.word_meaning }}).</p>
-                <button type="button" class="btn btn-primary">Next sentence</button>
+                <button type="button" class="btn btn-primary" @click="nextSentence">Next sentence</button>
             </div>
         </div>
     </template>
 
 </template>
 <style scoped>
+.card-header {
+    padding: 18px;
+}
+
+.card-body {
+    flex: 0;
+}
+
 .exercise {
     justify-content: flex-start;
 }
