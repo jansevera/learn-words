@@ -111,7 +111,18 @@ npm install
 
 ## Running
 
-In two terminals, from the repo root:
+Start the backend and the frontend together with one command:
+
+```powershell
+cd frontend; npm run dev:all
+```
+
+This uses [concurrently](https://github.com/open-cli-tools/concurrently): the
+output of both servers appears in one terminal, labelled `[api]` and `[web]`.
+Ctrl+C stops both, and if one server crashes the other stops too. It runs
+`fastapi` from `.venv`, so you don't need to activate the venv first.
+
+To run them in two separate terminals instead, from the repo root:
 
 ```powershell
 # backend, on http://<your-ip>:8000

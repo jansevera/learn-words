@@ -88,15 +88,9 @@ const milestoneWords = computed(() => {
       </div>
     </header>
     <KeepAlive>
-      <template v-if="mode == 'cards'">
-        <FlashCard v-if="word_data" :word="word_data" @answered="loadNext"></FlashCard>
-      </template>
-      <template v-else-if="mode == 'fill'">
-        <FillBlank />
-      </template>
-      <template v-else-if="mode == 'order'">
-        <WordOrder />
-      </template>
+      <FlashCard v-if="mode == 'cards' && word_data" :word="word_data" @answered="loadNext" />
+      <FillBlank v-else-if="mode == 'fill'" />
+      <WordOrder v-else-if="mode == 'order'" />
     </KeepAlive>
 
   </div>

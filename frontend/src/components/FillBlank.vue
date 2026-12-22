@@ -131,7 +131,7 @@ const nextSentence = () => {
                     </template>
                 </template>
             </div>
-            <button type=" button" class="btn btn-romaji reading-toggle" lang="ja" :aria-expanded="!!romajiOpen[0]"
+            <button type="button" class="btn btn-romaji reading-toggle" lang="ja" :aria-expanded="!!romajiOpen[0]"
                 @click.stop="toggleRomaji(0)">Show rōmaji
                 <IconQuestion />
             </button>
